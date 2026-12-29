@@ -96,6 +96,14 @@
       }));
     }
 
+    getActiveReceiversCount() {
+      return this.receivers.filter((r) => r.active).length;
+    }
+
+    areAllReceiversActive() {
+      return this.receivers.length > 0 && this.receivers.every((r) => r.active);
+    }
+
     update(dt) {
       this.time += dt;
 
@@ -237,10 +245,24 @@
       };
     }
 
+    getActiveReceiversCount() {
+      return this.receivers.filter((r) => r.active).length;
+    }
+
+    areAllReceiversActive() {
+      return this.receivers.length > 0 && this.receivers.every((r) => r.active);
+    }
+
     update(dt) {
       this.time += dt;
+      let anyRotating = false;
       for (const ref of this.reflectors) {
+        const prev = ref.currentAngle;
         ref.update(dt);
+        if (ref.currentAngle !== prev) anyRotating = true;
+      }
+      if (anyRotating) {
+        this.traceBeam();
       }
     }
 
@@ -513,6 +535,14 @@
       return true;
     }
 
+    getActiveReceiversCount() {
+      return this.receivers.filter((r) => r.active).length;
+    }
+
+    areAllReceiversActive() {
+      return this.receivers.length > 0 && this.receivers.every((r) => r.active);
+    }
+
     update(dt) {
       const diff = this.targetAngle - this.currentAngle;
       if (Math.abs(diff) < 0.002) {
@@ -524,14 +554,37 @@
     }
 
     /**
+     * Reflects an incoming unit direction vector (vx, vy) using the reflector's
+     * current angle: r = d - 2 * (d . n) * n
+     */
+    reflectVector(vx, vy) {
+      // Mirror surface tangent is along currentAngle; normal is perpendicular
+      const nx = -Math.sin(this.currentAngle);
+      const ny = Math.cos(this.currentAngle);
+      const dot = vx * nx + vy * ny;
+      const rx = vx - 2 * dot * nx;
+      const ry = vy - 2 * dot * ny;
+      const len = Math.hypot(rx, ry) || 1;
+      return { vx: rx / len, vy: ry / len };
+    }
+
+    /**
      * Reflects an incoming cardinal direction (0:R, 1:D, 2:L, 3:U)
-     * based on the diagonal mirror plane for each orientation.
+     * based on the reflector's angle.
      */
     reflect(inDir) {
-      // Orientation 0 & 2 act as '/' mirror; 1 & 3 act as '\' mirror
-      const slashMap = { 0: 3, 3: 0, 1: 2, 2: 1 };
-      const backslashMap = { 0: 1, 1: 0, 2: 3, 3: 2 };
-      return this.orientation % 2 === 0 ? slashMap[inDir] : backslashMap[inDir];
+      const dirs = [
+        { vx: 1, vy: 0 },
+        { vx: 0, vy: 1 },
+        { vx: -1, vy: 0 },
+        { vx: 0, vy: -1 },
+      ];
+      const { vx, vy } = dirs[inDir];
+      const reflected = this.reflectVector(vx, vy);
+      if (Math.abs(reflected.vx) >= Math.abs(reflected.vy)) {
+        return reflected.vx >= 0 ? 0 : 2;
+      }
+      return reflected.vy >= 0 ? 1 : 3;
     }
 
     render(ctx, cx, cy, cellSize) {
@@ -768,10 +821,24 @@
       }
     }
 
+    getActiveReceiversCount() {
+      return this.receivers.filter((r) => r.active).length;
+    }
+
+    areAllReceiversActive() {
+      return this.receivers.length > 0 && this.receivers.every((r) => r.active);
+    }
+
     update(dt) {
       this.time += dt;
+      let anyRotating = false;
       for (const ref of this.reflectors) {
+        const prev = ref.currentAngle;
         ref.update(dt);
+        if (ref.currentAngle !== prev) anyRotating = true;
+      }
+      if (anyRotating) {
+        this.traceBeam();
       }
     }
 
@@ -831,23 +898,50 @@
 
       ctx.save();
       ctx.lineCap = "round";
+      ctx.lineJoin = "round";
 
-      // Outer glow
+      const tracePath = () => {
+        ctx.beginPath();
+        for (const seg of this.beamSegments) {
+          const a = this.cellCenter(seg.from.col, seg.from.row);
+          const b = this.cellCenter(seg.to.col, seg.to.row);
+          ctx.moveTo(a.cx, a.cy);
+          ctx.lineTo(b.cx, b.cy);
+        }
+      };
+
+      // Wide outer bloom
+      ctx.shadowColor = "rgba(255, 214, 102, 0.75)";
+      ctx.shadowBlur = 16;
+      ctx.strokeStyle = "rgba(255, 214, 102, 0.22)";
+      ctx.lineWidth = 12;
+      tracePath();
+      ctx.stroke();
+
+      // Medium golden aura
+      ctx.shadowBlur = 8;
       ctx.strokeStyle = GameConfig.palette.sunbeamGlow;
-      ctx.lineWidth = 8;
-      ctx.beginPath();
-      for (const seg of this.beamSegments) {
-        const a = this.cellCenter(seg.from.col, seg.from.row);
-        const b = this.cellCenter(seg.to.col, seg.to.row);
-        ctx.moveTo(a.cx, a.cy);
-        ctx.lineTo(b.cx, b.cy);
-      }
+      ctx.lineWidth = 6;
+      tracePath();
       ctx.stroke();
 
-      // Bright core
+      // Crisp bright core
+      ctx.shadowBlur = 0;
       ctx.strokeStyle = GameConfig.palette.sunbeamCore;
-      ctx.lineWidth = 2.5;
+      ctx.lineWidth = 2.2;
+      tracePath();
       ctx.stroke();
+
+      // Glowing reflection nodes at each bounce point
+      for (let i = 0; i < this.beamSegments.length - 1; i++) {
+        const hit = this.beamSegments[i].to;
+        const { cx, cy } = this.cellCenter(hit.col, hit.row);
+        const pulse = 0.85 + 0.15 * Math.sin(this.time * 6 + i);
+        ctx.fillStyle = "rgba(255, 244, 184, 0.75)";
+        ctx.beginPath();
+        ctx.arc(cx, cy, 4.5 * pulse, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       ctx.restore();
     }
@@ -944,6 +1038,14 @@
       const movesEl = document.getElementById("stat-moves");
       if (movesEl) movesEl.textContent = "0";
       this.board.initLevel();
+    }
+
+    getActiveReceiversCount() {
+      return this.receivers.filter((r) => r.active).length;
+    }
+
+    areAllReceiversActive() {
+      return this.receivers.length > 0 && this.receivers.every((r) => r.active);
     }
 
     update(dt) {
