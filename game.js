@@ -33,6 +33,11 @@
       spore: "rgba(92, 225, 230, 0.45)",
       gridLine: "rgba(92, 225, 230, 0.14)",
       gridBorder: "rgba(212, 175, 55, 0.4)",
+      sunbeamCore: "#fff4b8",
+      sunbeamGlow: "rgba(255, 214, 102, 0.45)",
+      mirrorDish: "#9be7ff",
+      receiverIdle: "#234a5c",
+      receiverActive: "#5ce1e6",
     },
     particles: {
       bubbleCount: 28,
@@ -423,12 +428,193 @@
   }
 
   /**
-   * Placeholder for the 2D strategy puzzle board.
-   * Keeps the grid centered and responsive; ready to be replaced or extended with tile/mirror entities.
+   * Base class for grid-positioned interactive deck objects.
    */
-  class BoardPlaceholder {
+  class DeckObject {
+    constructor(col, row) {
+      this.col = col;
+      this.row = row;
+    }
+  }
+
+  /**
+   * Emits the primary sunbeam from a fixed deck position and direction.
+   * Directions: 0 = Right, 1 = Down, 2 = Left, 3 = Up
+   */
+  class SunbeamSource extends DeckObject {
+    constructor(col, row, dir = 0) {
+      super(col, row);
+      this.dir = dir;
+    }
+
+    render(ctx, cx, cy, cellSize, time) {
+      const r = cellSize * 0.34;
+      const angle = (this.dir * Math.PI) / 2;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(angle);
+
+      // Outer brass housing
+      ctx.fillStyle = GameConfig.palette.woodDark;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = GameConfig.palette.brass;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      // Directional aperture nozzle
+      ctx.fillStyle = GameConfig.palette.brass;
+      ctx.fillRect(r * 0.45, -r * 0.32, r * 0.55, r * 0.64);
+
+      // Glowing solar core
+      const pulse = 0.85 + 0.15 * Math.sin(time * 4);
+      ctx.fillStyle = GameConfig.palette.sunbeamCore;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.52 * pulse, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+  }
+
+  /**
+   * Interactive parabolic reflector that redirects incoming sunbeams.
+   * Orientation (0..3) rotates the mirror dish in 90-degree increments.
+   */
+  class ParabolicReflector extends DeckObject {
+    constructor(col, row, orientation = 0) {
+      super(col, row);
+      this.orientation = orientation % 4;
+    }
+
+    rotate() {
+      this.orientation = (this.orientation + 1) % 4;
+    }
+
+    /**
+     * Reflects an incoming cardinal direction (0:R, 1:D, 2:L, 3:U)
+     * based on the diagonal mirror plane for each orientation.
+     */
+    reflect(inDir) {
+      // Orientation 0 & 2 act as '/' mirror; 1 & 3 act as '\' mirror
+      const slashMap = { 0: 3, 3: 0, 1: 2, 2: 1 };
+      const backslashMap = { 0: 1, 1: 0, 2: 3, 3: 2 };
+      return this.orientation % 2 === 0 ? slashMap[inDir] : backslashMap[inDir];
+    }
+
+    render(ctx, cx, cy, cellSize) {
+      const r = cellSize * 0.36;
+      // Diagonal angle: 45deg for '/' (even), -45deg for '\' (odd)
+      const angle = this.orientation % 2 === 0 ? -Math.PI / 4 : Math.PI / 4;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+
+      // Mounting pedestal
+      ctx.fillStyle = GameConfig.palette.woodDark;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.42, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = GameConfig.palette.brassSoft;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.rotate(angle);
+
+      // Parabolic dish backing
+      ctx.strokeStyle = GameConfig.palette.brass;
+      ctx.lineWidth = 5;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.arc(0, r * 0.25, r * 0.9, Math.PI * 1.18, Math.PI * 1.82);
+      ctx.stroke();
+
+      // Reflective silver-cyan inner curve
+      ctx.strokeStyle = GameConfig.palette.mirrorDish;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, r * 0.25, r * 0.84, Math.PI * 1.2, Math.PI * 1.8);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+  }
+
+  /**
+   * Solar receiver crystal that powers up when struck by the sunbeam.
+   */
+  class SolarReceiver extends DeckObject {
+    constructor(col, row) {
+      super(col, row);
+      this.active = false;
+    }
+
+    render(ctx, cx, cy, cellSize, time) {
+      const r = cellSize * 0.32;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+
+      if (this.active) {
+        const glow = 0.85 + 0.15 * Math.sin(time * 5);
+        ctx.fillStyle = "rgba(92, 225, 230, 0.25)";
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 1.35 * glow, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Outer brass ring
+      ctx.strokeStyle = GameConfig.palette.brass;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Receiver crystal core
+      ctx.fillStyle = this.active
+        ? GameConfig.palette.receiverActive
+        : GameConfig.palette.receiverIdle;
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 0.72);
+      ctx.lineTo(r * 0.62, 0);
+      ctx.lineTo(0, r * 0.72);
+      ctx.lineTo(-r * 0.62, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.restore();
+    }
+  }
+
+  /**
+   * Manages the 2D strategy puzzle grid, interactive objects, and sunbeam ray-tracing.
+   */
+  class PuzzleBoard {
     constructor() {
       this.bounds = { x: 0, y: 0, width: 0, height: 0, cellSize: 0 };
+      this.time = 0;
+      this.beamSegments = [];
+      this.source = null;
+      this.reflectors = [];
+      this.receivers = [];
+      this.initLevel();
+    }
+
+    initLevel() {
+      this.source = new SunbeamSource(0, 2, 0);
+      this.reflectors = [
+        new ParabolicReflector(3, 2, 0),
+        new ParabolicReflector(3, 4, 1),
+        new ParabolicReflector(5, 4, 0),
+        new ParabolicReflector(5, 1, 1),
+      ];
+      this.receivers = [
+        new SolarReceiver(7, 1),
+        new SolarReceiver(7, 4),
+      ];
+      this.traceBeam();
     }
 
     resize(width, height) {
@@ -448,6 +634,81 @@
         height: boardH,
         cellSize,
       };
+    }
+
+    cellCenter(col, row) {
+      const { x, y, cellSize } = this.bounds;
+      return {
+        cx: x + (col + 0.5) * cellSize,
+        cy: y + (row + 0.5) * cellSize,
+      };
+    }
+
+    handleClick(px, py) {
+      const { x, y, width, height, cellSize } = this.bounds;
+      if (px < x || px >= x + width || py < y || py >= y + height) return false;
+
+      const col = Math.floor((px - x) / cellSize);
+      const row = Math.floor((py - y) / cellSize);
+
+      const reflector = this.reflectors.find((r) => r.col === col && r.row === row);
+      if (reflector) {
+        reflector.rotate();
+        this.traceBeam();
+        return true;
+      }
+      return false;
+    }
+
+    traceBeam() {
+      this.beamSegments = [];
+      for (const rec of this.receivers) rec.active = false;
+
+      const dirs = [
+        { dc: 1, dr: 0 },  // 0: Right
+        { dc: 0, dr: 1 },  // 1: Down
+        { dc: -1, dr: 0 }, // 2: Left
+        { dc: 0, dr: -1 }, // 3: Up
+      ];
+
+      let col = this.source.col;
+      let row = this.source.row;
+      let dir = this.source.dir;
+      const maxSteps = GameConfig.board.cols * GameConfig.board.rows;
+
+      for (let step = 0; step < maxSteps; step++) {
+        const nextCol = col + dirs[dir].dc;
+        const nextRow = row + dirs[dir].dr;
+
+        if (
+          nextCol < 0 ||
+          nextCol >= GameConfig.board.cols ||
+          nextRow < 0 ||
+          nextRow >= GameConfig.board.rows
+        ) {
+          this.beamSegments.push({ from: { col, row }, to: { col: nextCol, row: nextRow } });
+          break;
+        }
+
+        this.beamSegments.push({ from: { col, row }, to: { col: nextCol, row: nextRow } });
+        col = nextCol;
+        row = nextRow;
+
+        const receiver = this.receivers.find((r) => r.col === col && r.row === row);
+        if (receiver) {
+          receiver.active = true;
+          break;
+        }
+
+        const reflector = this.reflectors.find((r) => r.col === col && r.row === row);
+        if (reflector) {
+          dir = reflector.reflect(dir);
+        }
+      }
+    }
+
+    update(dt) {
+      this.time += dt;
     }
 
     render(ctx) {
@@ -481,6 +742,49 @@
       ctx.lineWidth = 2;
       ctx.strokeRect(x, y, width, height);
 
+      // Visible sunbeam path
+      this.renderBeam(ctx);
+
+      // Render interactive objects
+      const srcPos = this.cellCenter(this.source.col, this.source.row);
+      this.source.render(ctx, srcPos.cx, srcPos.cy, cellSize, this.time);
+
+      for (const ref of this.reflectors) {
+        const pos = this.cellCenter(ref.col, ref.row);
+        ref.render(ctx, pos.cx, pos.cy, cellSize);
+      }
+
+      for (const rec of this.receivers) {
+        const pos = this.cellCenter(rec.col, rec.row);
+        rec.render(ctx, pos.cx, pos.cy, cellSize, this.time);
+      }
+
+      ctx.restore();
+    }
+
+    renderBeam(ctx) {
+      if (this.beamSegments.length === 0) return;
+
+      ctx.save();
+      ctx.lineCap = "round";
+
+      // Outer glow
+      ctx.strokeStyle = GameConfig.palette.sunbeamGlow;
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      for (const seg of this.beamSegments) {
+        const a = this.cellCenter(seg.from.col, seg.from.row);
+        const b = this.cellCenter(seg.to.col, seg.to.row);
+        ctx.moveTo(a.cx, a.cy);
+        ctx.lineTo(b.cx, b.cy);
+      }
+      ctx.stroke();
+
+      // Bright core
+      ctx.strokeStyle = GameConfig.palette.sunbeamCore;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
       ctx.restore();
     }
   }
@@ -494,7 +798,7 @@
       this.ctx = canvas.getContext("2d");
       this.background = new BackgroundScene();
       this.deck = new GalleonDeck();
-      this.board = new BoardPlaceholder();
+      this.board = new PuzzleBoard();
 
       this.lastTime = 0;
       this.rafId = null;
@@ -512,6 +816,17 @@
       if (resetBtn) {
         resetBtn.addEventListener("click", () => this.reset());
       }
+
+      this.canvas.addEventListener("pointerdown", (e) => {
+        const rect = this.canvas.getBoundingClientRect();
+        const px = e.clientX - rect.left;
+        const py = e.clientY - rect.top;
+        if (this.board.handleClick(px, py)) {
+          this.moves += 1;
+          const movesEl = document.getElementById("stat-moves");
+          if (movesEl) movesEl.textContent = String(this.moves);
+        }
+      });
 
       this.lastTime = performance.now();
       this.rafId = requestAnimationFrame(this.loop);
@@ -537,11 +852,13 @@
       this.moves = 0;
       const movesEl = document.getElementById("stat-moves");
       if (movesEl) movesEl.textContent = "0";
+      this.board.initLevel();
     }
 
     update(dt) {
       this.background.update(dt);
       this.deck.update(dt);
+      this.board.update(dt);
     }
 
     render() {
