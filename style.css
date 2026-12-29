@@ -326,6 +326,23 @@ body {
   touch-action: none;
 }
 
+.hint-bar {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(6, 20, 34, 0.78);
+  border: 1px solid rgba(212, 175, 55, 0.28);
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 10;
+}
+
 @media (max-width: 600px) {
   .hud-bar {
     padding: 0 12px;

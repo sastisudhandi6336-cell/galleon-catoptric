@@ -685,10 +685,11 @@
   const LEVELS = [
     {
       name: "Shallow Wake",
+      hint: "Click a reflector (or press A / D) to aim the sunbeam into the crystal receiver.",
       source: { col: 0, row: 2, dir: 0 },
       reflectors: [
         { col: 3, row: 2, orientation: 1 },
-        { col: 3, row: 4, orientation: 1 },
+        { col: 3, row: 4, orientation: 0 },
       ],
       receivers: [{ col: 7, row: 4 }],
     },
@@ -1202,6 +1203,12 @@
       if (levelEl) levelEl.textContent = String(index + 1).padStart(2, "0");
 
       this.board.loadLevel(index);
+      const hintEl = document.getElementById("hint-bar");
+      if (hintEl) {
+        hintEl.textContent =
+          LEVELS[index].hint ||
+          "Align the parabolic reflectors to power all solar receivers.";
+      }
       this.renderLevelPills();
       this.renderLevelSelectGrid();
       this.toggleLevelSelect(false);
