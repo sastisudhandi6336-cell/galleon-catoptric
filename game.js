@@ -884,13 +884,23 @@
     },
     {
       name: "Starboard Turn",
+      hint: "Watch for moving cannon ballast! Align reflectors to power both receivers.",
+      deckTint: "rgba(12, 48, 56, 0.22)",
       source: { col: 0, row: 1, dir: 0 },
       reflectors: [
         { col: 2, row: 1, orientation: 0 },
         { col: 2, row: 4, orientation: 1 },
-        { col: 6, row: 4, orientation: 1 },
+        { col: 5, row: 4, orientation: 0 },
+        { col: 5, row: 0, orientation: 0 },
       ],
-      receivers: [{ col: 6, row: 0 }],
+      receivers: [
+        { col: 7, row: 0 },
+        { col: 7, row: 4 },
+      ],
+      cannons: [
+        { col: 3, row: 2, axis: "y", speed: 1.6 },
+        { col: 6, row: 2, axis: "x", speed: 1.8 },
+      ],
     },
     {
       name: "Crosswind Deck",
@@ -1173,6 +1183,12 @@
       // Translucent deck-plate backing
       ctx.fillStyle = "rgba(4, 14, 26, 0.58)";
       ctx.fillRect(x, y, width, height);
+
+      const lvl = LEVELS[this.levelIndex];
+      if (lvl && lvl.deckTint) {
+        ctx.fillStyle = lvl.deckTint;
+        ctx.fillRect(x, y, width, height);
+      }
 
       // Grid lines
       ctx.strokeStyle = GameConfig.palette.gridLine;
