@@ -222,83 +222,6 @@
   }
 
   /**
-   * Moving cannon ballast obstacle that shifts smoothly across the deck,
-   * stays within the play area, bounces off other game objects, and blocks sunbeams.
-   */
-  class CannonBallast {
-    constructor(col, row, axis = "x", speed = 1.4) {
-      this.col = col;
-      this.row = row;
-      this.axis = axis;
-      this.speed = speed;
-      this.dir = 1;
-    }
-
-    update(dt, maxCols, maxRows, obstacles) {
-      const step = this.speed * this.dir * dt;
-      let nextCol = this.col + (this.axis === "x" ? step : 0);
-      let nextRow = this.row + (this.axis === "y" ? step : 0);
-
-      // Keep inside play area
-      if (nextCol < 0) {
-        nextCol = 0;
-        this.dir = 1;
-      } else if (nextCol > maxCols - 1) {
-        nextCol = maxCols - 1;
-        this.dir = -1;
-      }
-
-      if (nextRow < 0) {
-        nextRow = 0;
-        this.dir = 1;
-      } else if (nextRow > maxRows - 1) {
-        nextRow = maxRows - 1;
-        this.dir = -1;
-      }
-
-      // Collision detection with other deck objects
-      const hit = obstacles.some(
-        (obj) => Math.hypot(obj.col - nextCol, obj.row - nextRow) < 0.85
-      );
-      if (hit) {
-        this.dir *= -1;
-      } else {
-        this.col = nextCol;
-        this.row = nextRow;
-      }
-    }
-
-    occupiesCell(col, row) {
-      return Math.round(this.col) === col && Math.round(this.row) === row;
-    }
-
-    render(ctx, cx, cy, cellSize) {
-      const w = cellSize * 0.64;
-      const h = cellSize * 0.42;
-
-      ctx.save();
-      ctx.translate(cx, cy);
-
-      // Wooden carriage
-      ctx.fillStyle = GameConfig.palette.woodLight;
-      ctx.fillRect(-w * 0.45, -h * 0.45, w * 0.9, h * 0.9);
-      ctx.strokeStyle = GameConfig.palette.woodDark;
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(-w * 0.45, -h * 0.45, w * 0.9, h * 0.9);
-
-      // Iron cannon barrel
-      ctx.fillStyle = GameConfig.palette.iron;
-      ctx.fillRect(-w * 0.35, -h * 0.24, w * 0.78, h * 0.48);
-
-      // Brass muzzle ring
-      ctx.fillStyle = GameConfig.palette.brass;
-      ctx.fillRect(w * 0.36, -h * 0.28, w * 0.1, h * 0.56);
-
-      ctx.restore();
-    }
-  }
-
-  /**
    * Renders the main galleon deck environment around the playable grid:
    * wooden plank floor, hull walls, portholes, mast base, barrels, ropes, and lanterns.
    */
@@ -594,83 +517,6 @@
   }
 
   /**
-   * Moving cannon ballast obstacle that shifts smoothly across the deck,
-   * stays within the play area, bounces off other game objects, and blocks sunbeams.
-   */
-  class CannonBallast {
-    constructor(col, row, axis = "x", speed = 1.4) {
-      this.col = col;
-      this.row = row;
-      this.axis = axis;
-      this.speed = speed;
-      this.dir = 1;
-    }
-
-    update(dt, maxCols, maxRows, obstacles) {
-      const step = this.speed * this.dir * dt;
-      let nextCol = this.col + (this.axis === "x" ? step : 0);
-      let nextRow = this.row + (this.axis === "y" ? step : 0);
-
-      // Keep inside play area
-      if (nextCol < 0) {
-        nextCol = 0;
-        this.dir = 1;
-      } else if (nextCol > maxCols - 1) {
-        nextCol = maxCols - 1;
-        this.dir = -1;
-      }
-
-      if (nextRow < 0) {
-        nextRow = 0;
-        this.dir = 1;
-      } else if (nextRow > maxRows - 1) {
-        nextRow = maxRows - 1;
-        this.dir = -1;
-      }
-
-      // Collision detection with other deck objects
-      const hit = obstacles.some(
-        (obj) => Math.hypot(obj.col - nextCol, obj.row - nextRow) < 0.85
-      );
-      if (hit) {
-        this.dir *= -1;
-      } else {
-        this.col = nextCol;
-        this.row = nextRow;
-      }
-    }
-
-    occupiesCell(col, row) {
-      return Math.round(this.col) === col && Math.round(this.row) === row;
-    }
-
-    render(ctx, cx, cy, cellSize) {
-      const w = cellSize * 0.64;
-      const h = cellSize * 0.42;
-
-      ctx.save();
-      ctx.translate(cx, cy);
-
-      // Wooden carriage
-      ctx.fillStyle = GameConfig.palette.woodLight;
-      ctx.fillRect(-w * 0.45, -h * 0.45, w * 0.9, h * 0.9);
-      ctx.strokeStyle = GameConfig.palette.woodDark;
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(-w * 0.45, -h * 0.45, w * 0.9, h * 0.9);
-
-      // Iron cannon barrel
-      ctx.fillStyle = GameConfig.palette.iron;
-      ctx.fillRect(-w * 0.35, -h * 0.24, w * 0.78, h * 0.48);
-
-      // Brass muzzle ring
-      ctx.fillStyle = GameConfig.palette.brass;
-      ctx.fillRect(w * 0.36, -h * 0.28, w * 0.1, h * 0.56);
-
-      ctx.restore();
-    }
-  }
-
-  /**
    * Interactive parabolic reflector that redirects incoming sunbeams.
    * Supports smooth angle interpolation, rotation limits, and selection state.
    */
@@ -925,83 +771,6 @@
       ctx.lineTo(-r * 0.62, 0);
       ctx.closePath();
       ctx.fill();
-
-      ctx.restore();
-    }
-  }
-
-  /**
-   * Moving cannon ballast obstacle that shifts smoothly across the deck,
-   * stays within the play area, bounces off other game objects, and blocks sunbeams.
-   */
-  class CannonBallast {
-    constructor(col, row, axis = "x", speed = 1.4) {
-      this.col = col;
-      this.row = row;
-      this.axis = axis;
-      this.speed = speed;
-      this.dir = 1;
-    }
-
-    update(dt, maxCols, maxRows, obstacles) {
-      const step = this.speed * this.dir * dt;
-      let nextCol = this.col + (this.axis === "x" ? step : 0);
-      let nextRow = this.row + (this.axis === "y" ? step : 0);
-
-      // Keep inside play area
-      if (nextCol < 0) {
-        nextCol = 0;
-        this.dir = 1;
-      } else if (nextCol > maxCols - 1) {
-        nextCol = maxCols - 1;
-        this.dir = -1;
-      }
-
-      if (nextRow < 0) {
-        nextRow = 0;
-        this.dir = 1;
-      } else if (nextRow > maxRows - 1) {
-        nextRow = maxRows - 1;
-        this.dir = -1;
-      }
-
-      // Collision detection with other deck objects
-      const hit = obstacles.some(
-        (obj) => Math.hypot(obj.col - nextCol, obj.row - nextRow) < 0.85
-      );
-      if (hit) {
-        this.dir *= -1;
-      } else {
-        this.col = nextCol;
-        this.row = nextRow;
-      }
-    }
-
-    occupiesCell(col, row) {
-      return Math.round(this.col) === col && Math.round(this.row) === row;
-    }
-
-    render(ctx, cx, cy, cellSize) {
-      const w = cellSize * 0.64;
-      const h = cellSize * 0.42;
-
-      ctx.save();
-      ctx.translate(cx, cy);
-
-      // Wooden carriage
-      ctx.fillStyle = GameConfig.palette.woodLight;
-      ctx.fillRect(-w * 0.45, -h * 0.45, w * 0.9, h * 0.9);
-      ctx.strokeStyle = GameConfig.palette.woodDark;
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(-w * 0.45, -h * 0.45, w * 0.9, h * 0.9);
-
-      // Iron cannon barrel
-      ctx.fillStyle = GameConfig.palette.iron;
-      ctx.fillRect(-w * 0.35, -h * 0.24, w * 0.78, h * 0.48);
-
-      // Brass muzzle ring
-      ctx.fillStyle = GameConfig.palette.brass;
-      ctx.fillRect(w * 0.36, -h * 0.28, w * 0.1, h * 0.56);
 
       ctx.restore();
     }
@@ -1411,83 +1180,6 @@
   }
 
   /**
-   * Moving cannon ballast obstacle that shifts smoothly across the deck,
-   * stays within the play area, bounces off other game objects, and blocks sunbeams.
-   */
-  class CannonBallast {
-    constructor(col, row, axis = "x", speed = 1.4) {
-      this.col = col;
-      this.row = row;
-      this.axis = axis;
-      this.speed = speed;
-      this.dir = 1;
-    }
-
-    update(dt, maxCols, maxRows, obstacles) {
-      const step = this.speed * this.dir * dt;
-      let nextCol = this.col + (this.axis === "x" ? step : 0);
-      let nextRow = this.row + (this.axis === "y" ? step : 0);
-
-      // Keep inside play area
-      if (nextCol < 0) {
-        nextCol = 0;
-        this.dir = 1;
-      } else if (nextCol > maxCols - 1) {
-        nextCol = maxCols - 1;
-        this.dir = -1;
-      }
-
-      if (nextRow < 0) {
-        nextRow = 0;
-        this.dir = 1;
-      } else if (nextRow > maxRows - 1) {
-        nextRow = maxRows - 1;
-        this.dir = -1;
-      }
-
-      // Collision detection with other deck objects
-      const hit = obstacles.some(
-        (obj) => Math.hypot(obj.col - nextCol, obj.row - nextRow) < 0.85
-      );
-      if (hit) {
-        this.dir *= -1;
-      } else {
-        this.col = nextCol;
-        this.row = nextRow;
-      }
-    }
-
-    occupiesCell(col, row) {
-      return Math.round(this.col) === col && Math.round(this.row) === row;
-    }
-
-    render(ctx, cx, cy, cellSize) {
-      const w = cellSize * 0.64;
-      const h = cellSize * 0.42;
-
-      ctx.save();
-      ctx.translate(cx, cy);
-
-      // Wooden carriage
-      ctx.fillStyle = GameConfig.palette.woodLight;
-      ctx.fillRect(-w * 0.45, -h * 0.45, w * 0.9, h * 0.9);
-      ctx.strokeStyle = GameConfig.palette.woodDark;
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(-w * 0.45, -h * 0.45, w * 0.9, h * 0.9);
-
-      // Iron cannon barrel
-      ctx.fillStyle = GameConfig.palette.iron;
-      ctx.fillRect(-w * 0.35, -h * 0.24, w * 0.78, h * 0.48);
-
-      // Brass muzzle ring
-      ctx.fillStyle = GameConfig.palette.brass;
-      ctx.fillRect(w * 0.36, -h * 0.28, w * 0.1, h * 0.56);
-
-      ctx.restore();
-    }
-  }
-
-  /**
    * Main game engine managing canvas sizing, the requestAnimationFrame loop, and scene modules.
    */
   class GameEngine {
@@ -1500,6 +1192,10 @@
       this.activatedReceivers = 0;
       this.totalReceivers = 0;
       this.levelComplete = false;
+      this.levelFailed = false;
+      this.timeLimit = 60;
+      this.timeRemaining = this.timeLimit;
+      this.lastDisplayedSecond = this.timeLimit;
       this.waterRatio = 0;
       this.waterRiseRate = 0.012;
       this.board = new PuzzleBoard((state) => this.handleBoardState(state));
@@ -1530,6 +1226,11 @@
         });
       }
 
+      const retryBtn = document.getElementById("btn-retry-level");
+      if (retryBtn) {
+        retryBtn.addEventListener("click", () => this.reset());
+      }
+
       const levelsBtn = document.getElementById("btn-levels");
       const closeLevelsBtn = document.getElementById("btn-close-levels");
       if (levelsBtn) {
@@ -1543,6 +1244,7 @@
       this.renderLevelSelectGrid();
 
       this.canvas.addEventListener("pointerdown", (e) => {
+        if (this.levelFailed) return;
         const rect = this.canvas.getBoundingClientRect();
         const px = e.clientX - rect.left;
         const py = e.clientY - rect.top;
@@ -1564,6 +1266,7 @@
       );
 
       window.addEventListener("keydown", (e) => {
+        if (this.levelFailed) return;
         if (e.key === "ArrowRight" || e.key === "d" || e.key === "D" || e.key === "e" || e.key === "E") {
           if (this.board.rotateSelected(1)) this.incrementMoves();
         } else if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A" || e.key === "q" || e.key === "Q") {
@@ -1608,10 +1311,13 @@
       const bannerText = document.getElementById("banner-text");
       const nextBtn = document.getElementById("btn-next-level");
 
-      if (state.allActive) {
+      if (state.allActive && !this.levelFailed) {
         this.levelManager.completeCurrent();
         this.renderLevelPills();
         if (banner && bannerText && nextBtn) {
+          const retryBtn = document.getElementById("btn-retry-level");
+          banner.classList.remove("failed");
+          if (retryBtn) retryBtn.classList.add("hidden");
           const hasNext = this.levelManager.hasNext();
           bannerText.textContent = hasNext
             ? `Level ${this.levelManager.currentLevel + 1} Complete!`
@@ -1619,7 +1325,7 @@
           nextBtn.style.display = hasNext ? "inline-block" : "none";
           banner.classList.remove("hidden");
         }
-      } else if (banner) {
+      } else if (banner && !this.levelFailed) {
         banner.classList.add("hidden");
       }
     }
@@ -1629,6 +1335,9 @@
       this.levelManager.currentLevel = index;
       this.moves = 0;
       this.waterRatio = 0;
+      this.levelFailed = false;
+      this.timeRemaining = this.timeLimit;
+      this.updateTimerDisplay(true);
       const movesEl = document.getElementById("stat-moves");
       if (movesEl) movesEl.textContent = "0";
       const levelEl = document.getElementById("stat-level");
@@ -1722,9 +1431,45 @@
     reset() {
       this.moves = 0;
       this.waterRatio = 0;
+      this.levelFailed = false;
+      this.timeRemaining = this.timeLimit;
+      this.updateTimerDisplay(true);
+      const banner = document.getElementById("level-banner");
+      if (banner) {
+        banner.classList.add("hidden");
+        banner.classList.remove("failed");
+      }
       const movesEl = document.getElementById("stat-moves");
       if (movesEl) movesEl.textContent = "0";
       this.board.initLevel();
+    }
+
+    updateTimerDisplay(force = false) {
+      const sec = Math.max(0, Math.ceil(this.timeRemaining));
+      if (!force && sec === this.lastDisplayedSecond) return;
+      this.lastDisplayedSecond = sec;
+
+      const timerEl = document.getElementById("stat-timer");
+      if (timerEl) {
+        timerEl.textContent = `${sec}s`;
+        timerEl.classList.toggle("warning", sec <= 10);
+      }
+    }
+
+    triggerFailure() {
+      this.levelFailed = true;
+      const banner = document.getElementById("level-banner");
+      const bannerText = document.getElementById("banner-text");
+      const nextBtn = document.getElementById("btn-next-level");
+      const retryBtn = document.getElementById("btn-retry-level");
+
+      if (banner && bannerText) {
+        banner.classList.add("failed");
+        bannerText.textContent = "Time's Up! Level Failed.";
+        if (nextBtn) nextBtn.style.display = "none";
+        if (retryBtn) retryBtn.classList.remove("hidden");
+        banner.classList.remove("hidden");
+      }
     }
 
     update(dt) {
@@ -1732,7 +1477,15 @@
       this.deck.update(dt);
       this.board.update(dt);
 
-      if (!this.levelComplete && this.waterRatio < 1) {
+      if (!this.levelComplete && !this.levelFailed) {
+        this.timeRemaining = Math.max(0, this.timeRemaining - dt);
+        this.updateTimerDisplay();
+        if (this.timeRemaining <= 0) {
+          this.triggerFailure();
+        }
+      }
+
+      if (!this.levelComplete && !this.levelFailed && this.waterRatio < 1) {
         this.waterRatio = Math.min(1, this.waterRatio + this.waterRiseRate * dt);
       }
 

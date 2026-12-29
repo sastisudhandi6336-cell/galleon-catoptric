@@ -198,6 +198,23 @@ body {
   letter-spacing: 0.04em;
 }
 
+.stat-value.warning {
+  color: #ff6b6b;
+}
+
+.level-banner.failed {
+  border-color: #ff6b6b;
+  box-shadow: 0 0 20px rgba(255, 107, 107, 0.25);
+}
+
+.level-banner.failed .banner-text {
+  color: #ff6b6b;
+}
+
+.hidden {
+  display: none !important;
+}
+
 .level-select-screen {
   position: absolute;
   inset: 0;
