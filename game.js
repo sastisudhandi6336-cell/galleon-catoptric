@@ -518,6 +518,7 @@
       this.targetAngle = this.stepToAngle(this.step);
       this.currentAngle = this.targetAngle;
       this.selected = false;
+      this.submerged = false;
     }
 
     stepToAngle(step) {
@@ -526,6 +527,7 @@
     }
 
     rotate(delta = 1) {
+      if (this.submerged) return false;
       const nextStep = Math.max(this.minStep, Math.min(this.maxStep, this.step + delta));
       if (nextStep === this.step) return false;
 
@@ -592,6 +594,9 @@
 
       ctx.save();
       ctx.translate(cx, cy);
+      if (this.submerged) {
+        ctx.globalAlpha = 0.45;
+      }
 
       // Selection ring for keyboard/mouse focus
       if (this.selected) {
@@ -1071,6 +1076,8 @@
       this.activatedReceivers = 0;
       this.totalReceivers = 0;
       this.levelComplete = false;
+      this.waterRatio = 0;
+      this.waterRiseRate = 0.012;
       this.board = new PuzzleBoard((state) => this.handleBoardState(state));
 
       this.lastTime = 0;
@@ -1197,6 +1204,7 @@
       if (!this.levelManager.canPlay(index)) return;
       this.levelManager.currentLevel = index;
       this.moves = 0;
+      this.waterRatio = 0;
       const movesEl = document.getElementById("stat-moves");
       if (movesEl) movesEl.textContent = "0";
       const levelEl = document.getElementById("stat-level");
@@ -1289,29 +1297,70 @@
 
     reset() {
       this.moves = 0;
+      this.waterRatio = 0;
       const movesEl = document.getElementById("stat-moves");
       if (movesEl) movesEl.textContent = "0";
       this.board.initLevel();
-    }
-
-    getActiveReceiversCount() {
-      return this.receivers.filter((r) => r.active).length;
-    }
-
-    areAllReceiversActive() {
-      return this.receivers.length > 0 && this.receivers.every((r) => r.active);
     }
 
     update(dt) {
       this.background.update(dt);
       this.deck.update(dt);
       this.board.update(dt);
+
+      if (!this.levelComplete && this.waterRatio < 1) {
+        this.waterRatio = Math.min(1, this.waterRatio + this.waterRiseRate * dt);
+      }
+
+      const { y, height } = this.deck.deck;
+      const waterTopY = y + height * (1 - this.waterRatio);
+      for (const ref of this.board.reflectors) {
+        const { cy } = this.board.cellCenter(ref.col, ref.row);
+        ref.submerged = this.waterRatio > 0 && cy >= waterTopY;
+      }
     }
 
     render() {
       this.background.render(this.ctx);
       this.deck.render(this.ctx);
       this.board.render(this.ctx);
+      this.renderRisingWater(this.ctx);
+    }
+
+    renderRisingWater(ctx) {
+      if (this.waterRatio <= 0) return;
+      const { x, y, width, height } = this.deck.deck;
+      if (width <= 0 || height <= 0) return;
+
+      const waterTopY = y + height * (1 - this.waterRatio);
+
+      ctx.save();
+      this.deck.roundRect(ctx, x, y, width, height, 12);
+      ctx.clip();
+
+      ctx.fillStyle = "rgba(14, 74, 102, 0.42)";
+      ctx.beginPath();
+      ctx.moveTo(x, y + height);
+      ctx.lineTo(x, waterTopY);
+      for (let wx = x; wx <= x + width; wx += 18) {
+        const wave = Math.sin(wx * 0.04 + this.deck.time * 2.5) * 3;
+        ctx.lineTo(wx, waterTopY + wave);
+      }
+      ctx.lineTo(x + width, y + height);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = "rgba(92, 225, 230, 0.45)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (let wx = x; wx <= x + width; wx += 18) {
+        const wave = Math.sin(wx * 0.04 + this.deck.time * 2.5) * 3;
+        if (wx === x) ctx.moveTo(wx, waterTopY + wave);
+        else ctx.lineTo(wx, waterTopY + wave);
+      }
+      ctx.stroke();
+
+      ctx.restore();
     }
 
     loop(timestamp) {
