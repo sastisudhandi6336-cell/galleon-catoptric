@@ -52,6 +52,101 @@
   });
 
   /**
+   * Procedural Web Audio API sound engine for underwater ambience and game SFX.
+   */
+  class SoundEngine {
+    constructor() {
+      this.ctx = null;
+      this.master = null;
+      this.muted = false;
+      this.ambienceStarted = false;
+    }
+
+    ensureContext() {
+      if (!this.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return false;
+        this.ctx = new AudioCtx();
+        this.master = this.ctx.createGain();
+        this.master.gain.value = this.muted ? 0 : 0.35;
+        this.master.connect(this.ctx.destination);
+      }
+      if (this.ctx.state === "suspended") {
+        this.ctx.resume();
+      }
+      if (!this.ambienceStarted) {
+        this.startAmbience();
+      }
+      return true;
+    }
+
+    startAmbience() {
+      if (!this.ctx || this.ambienceStarted) return;
+      this.ambienceStarted = true;
+
+      const osc = this.ctx.createOscillator();
+      const filter = this.ctx.createBiquadFilter();
+      const gain = this.ctx.createGain();
+
+      osc.type = "sine";
+      osc.frequency.value = 55;
+      filter.type = "lowpass";
+      filter.frequency.value = 140;
+      gain.gain.value = 0.08;
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.master);
+      osc.start();
+    }
+
+    toggleMute() {
+      this.muted = !this.muted;
+      if (this.master && this.ctx) {
+        this.master.gain.setValueAtTime(this.muted ? 0 : 0.35, this.ctx.currentTime);
+      }
+      return this.muted;
+    }
+
+    playTone(freq, duration, type = "sine", volume = 0.25, endFreq = null) {
+      if (this.muted || !this.ensureContext()) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (endFreq !== null) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+      }
+
+      gain.gain.setValueAtTime(volume, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+      osc.connect(gain);
+      gain.connect(this.master);
+      osc.start(now);
+      osc.stop(now + duration);
+    }
+
+    playRotate() {
+      this.playTone(320, 0.08, "triangle", 0.18, 480);
+    }
+
+    playReceiverActivate() {
+      this.playTone(523.25, 0.25, "sine", 0.22, 783.99);
+    }
+
+    playCollision() {
+      this.playTone(120, 0.12, "square", 0.12, 65);
+    }
+
+    playFailure() {
+      this.playTone(260, 0.45, "sawtooth", 0.18, 90);
+    }
+  }
+
+  /**
    * Renders the dark underwater galleon environment:
    * abyssal gradient, caustic light shafts, sunken hull silhouettes, and drifting particles.
    */
@@ -1188,6 +1283,7 @@
       this.ctx = canvas.getContext("2d");
       this.background = new BackgroundScene();
       this.deck = new GalleonDeck();
+      this.sound = new SoundEngine();
       this.levelManager = new LevelManager(LEVELS.length);
       this.activatedReceivers = 0;
       this.totalReceivers = 0;
@@ -1217,6 +1313,15 @@
         resetBtn.addEventListener("click", () => this.reset());
       }
 
+      const muteBtn = document.getElementById("btn-mute");
+      if (muteBtn) {
+        muteBtn.addEventListener("click", () => {
+          this.sound.ensureContext();
+          const muted = this.sound.toggleMute();
+          muteBtn.textContent = muted ? "Unmute" : "Mute";
+        });
+      }
+
       const nextBtn = document.getElementById("btn-next-level");
       if (nextBtn) {
         nextBtn.addEventListener("click", () => {
@@ -1244,11 +1349,13 @@
       this.renderLevelSelectGrid();
 
       this.canvas.addEventListener("pointerdown", (e) => {
+        this.sound.ensureContext();
         if (this.levelFailed) return;
         const rect = this.canvas.getBoundingClientRect();
         const px = e.clientX - rect.left;
         const py = e.clientY - rect.top;
         if (this.board.handleClick(px, py)) {
+          this.sound.playRotate();
           this.incrementMoves();
         }
       });
@@ -1266,11 +1373,18 @@
       );
 
       window.addEventListener("keydown", (e) => {
+        this.sound.ensureContext();
         if (this.levelFailed) return;
         if (e.key === "ArrowRight" || e.key === "d" || e.key === "D" || e.key === "e" || e.key === "E") {
-          if (this.board.rotateSelected(1)) this.incrementMoves();
+          if (this.board.rotateSelected(1)) {
+            this.sound.playRotate();
+            this.incrementMoves();
+          }
         } else if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A" || e.key === "q" || e.key === "Q") {
-          if (this.board.rotateSelected(-1)) this.incrementMoves();
+          if (this.board.rotateSelected(-1)) {
+            this.sound.playRotate();
+            this.incrementMoves();
+          }
         } else if (e.key === "Tab") {
           e.preventDefault();
           this.board.selectReflector(this.board.selectedIndex + 1);
@@ -1298,6 +1412,9 @@
     }
 
     handleBoardState(state) {
+      if (state.activated > this.activatedReceivers) {
+        this.sound.playReceiverActivate();
+      }
       this.activatedReceivers = state.activated;
       this.totalReceivers = state.total;
       this.levelComplete = state.allActive;
@@ -1466,6 +1583,7 @@
 
     triggerFailure() {
       this.levelFailed = true;
+      this.sound.playFailure();
       const banner = document.getElementById("level-banner");
       const bannerText = document.getElementById("banner-text");
       const nextBtn = document.getElementById("btn-next-level");
