@@ -947,6 +947,9 @@
     },
     {
       name: "Serpent's Course",
+      hint: "Fast cannons patrol the hold—align the serpentine reflectors quickly!",
+      deckTint: "rgba(24, 38, 18, 0.22)",
+      waterRiseRate: 0.022,
       source: { col: 0, row: 5, dir: 0 },
       reflectors: [
         { col: 2, row: 5, orientation: 1 },
@@ -954,8 +957,16 @@
         { col: 4, row: 2, orientation: 0 },
         { col: 4, row: 4, orientation: 1 },
         { col: 6, row: 4, orientation: 1 },
+        { col: 6, row: 1, orientation: 0 },
       ],
-      receivers: [{ col: 6, row: 0 }],
+      receivers: [
+        { col: 7, row: 1 },
+        { col: 6, row: 0 },
+      ],
+      cannons: [
+        { col: 1, row: 3, axis: "y", speed: 2.2 },
+        { col: 5, row: 3, axis: "x", speed: 2.3 },
+      ],
     },
     {
       name: "Abyssal Catoptric",
