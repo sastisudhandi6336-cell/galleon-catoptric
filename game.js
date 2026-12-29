@@ -239,6 +239,9 @@
 
     update(dt) {
       this.time += dt;
+      for (const ref of this.reflectors) {
+        ref.update(dt);
+      }
     }
 
     render(ctx) {
@@ -481,16 +484,43 @@
 
   /**
    * Interactive parabolic reflector that redirects incoming sunbeams.
-   * Orientation (0..3) rotates the mirror dish in 90-degree increments.
+   * Supports smooth angle interpolation, rotation limits, and selection state.
    */
   class ParabolicReflector extends DeckObject {
-    constructor(col, row, orientation = 0) {
+    constructor(col, row, orientation = 0, minStep = -2, maxStep = 5) {
       super(col, row);
-      this.orientation = orientation % 4;
+      this.minStep = minStep;
+      this.maxStep = maxStep;
+      this.step = Math.max(minStep, Math.min(maxStep, orientation));
+      this.orientation = ((this.step % 4) + 4) % 4;
+      this.targetAngle = this.stepToAngle(this.step);
+      this.currentAngle = this.targetAngle;
+      this.selected = false;
     }
 
-    rotate() {
-      this.orientation = (this.orientation + 1) % 4;
+    stepToAngle(step) {
+      // -45deg for even steps ('/'), +45deg for odd steps ('\') with 90deg per step
+      return -Math.PI / 4 + step * (Math.PI / 2);
+    }
+
+    rotate(delta = 1) {
+      const nextStep = Math.max(this.minStep, Math.min(this.maxStep, this.step + delta));
+      if (nextStep === this.step) return false;
+
+      this.step = nextStep;
+      this.orientation = ((this.step % 4) + 4) % 4;
+      this.targetAngle = this.stepToAngle(this.step);
+      return true;
+    }
+
+    update(dt) {
+      const diff = this.targetAngle - this.currentAngle;
+      if (Math.abs(diff) < 0.002) {
+        this.currentAngle = this.targetAngle;
+        return;
+      }
+      const speed = 12; // Smooth controlled angular interpolation
+      this.currentAngle += diff * Math.min(1, speed * dt);
     }
 
     /**
@@ -506,11 +536,20 @@
 
     render(ctx, cx, cy, cellSize) {
       const r = cellSize * 0.36;
-      // Diagonal angle: 45deg for '/' (even), -45deg for '\' (odd)
-      const angle = this.orientation % 2 === 0 ? -Math.PI / 4 : Math.PI / 4;
 
       ctx.save();
       ctx.translate(cx, cy);
+
+      // Selection ring for keyboard/mouse focus
+      if (this.selected) {
+        ctx.strokeStyle = GameConfig.palette.receiverActive;
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 1.18, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
 
       // Mounting pedestal
       ctx.fillStyle = GameConfig.palette.woodDark;
@@ -521,7 +560,7 @@
       ctx.lineWidth = 1.5;
       ctx.stroke();
 
-      ctx.rotate(angle);
+      ctx.rotate(this.currentAngle);
 
       // Parabolic dish backing
       ctx.strokeStyle = GameConfig.palette.brass;
@@ -599,6 +638,7 @@
       this.source = null;
       this.reflectors = [];
       this.receivers = [];
+      this.selectedIndex = 0;
       this.initLevel();
     }
 
@@ -614,7 +654,26 @@
         new SolarReceiver(7, 1),
         new SolarReceiver(7, 4),
       ];
+      this.selectReflector(0);
       this.traceBeam();
+    }
+
+    selectReflector(index) {
+      if (this.reflectors.length === 0) return;
+      this.selectedIndex = ((index % this.reflectors.length) + this.reflectors.length) % this.reflectors.length;
+      this.reflectors.forEach((r, i) => {
+        r.selected = i === this.selectedIndex;
+      });
+    }
+
+    rotateSelected(delta = 1) {
+      const reflector = this.reflectors[this.selectedIndex];
+      if (!reflector) return false;
+      if (reflector.rotate(delta)) {
+        this.traceBeam();
+        return true;
+      }
+      return false;
     }
 
     resize(width, height) {
@@ -651,11 +710,13 @@
       const col = Math.floor((px - x) / cellSize);
       const row = Math.floor((py - y) / cellSize);
 
-      const reflector = this.reflectors.find((r) => r.col === col && r.row === row);
-      if (reflector) {
-        reflector.rotate();
-        this.traceBeam();
-        return true;
+      const idx = this.reflectors.findIndex((r) => r.col === col && r.row === row);
+      if (idx !== -1) {
+        this.selectReflector(idx);
+        if (this.reflectors[idx].rotate(1)) {
+          this.traceBeam();
+          return true;
+        }
       }
       return false;
     }
@@ -709,6 +770,9 @@
 
     update(dt) {
       this.time += dt;
+      for (const ref of this.reflectors) {
+        ref.update(dt);
+      }
     }
 
     render(ctx) {
@@ -822,9 +886,30 @@
         const px = e.clientX - rect.left;
         const py = e.clientY - rect.top;
         if (this.board.handleClick(px, py)) {
-          this.moves += 1;
-          const movesEl = document.getElementById("stat-moves");
-          if (movesEl) movesEl.textContent = String(this.moves);
+          this.incrementMoves();
+        }
+      });
+
+      this.canvas.addEventListener(
+        "wheel",
+        (e) => {
+          e.preventDefault();
+          const delta = e.deltaY > 0 ? 1 : -1;
+          if (this.board.rotateSelected(delta)) {
+            this.incrementMoves();
+          }
+        },
+        { passive: false }
+      );
+
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight" || e.key === "d" || e.key === "D" || e.key === "e" || e.key === "E") {
+          if (this.board.rotateSelected(1)) this.incrementMoves();
+        } else if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A" || e.key === "q" || e.key === "Q") {
+          if (this.board.rotateSelected(-1)) this.incrementMoves();
+        } else if (e.key === "Tab") {
+          e.preventDefault();
+          this.board.selectReflector(this.board.selectedIndex + 1);
         }
       });
 
@@ -846,6 +931,12 @@
       this.background.resize(rect.width, rect.height);
       this.board.resize(rect.width, rect.height);
       this.deck.resize(rect.width, rect.height, this.board.bounds);
+    }
+
+    incrementMoves() {
+      this.moves += 1;
+      const movesEl = document.getElementById("stat-moves");
+      if (movesEl) movesEl.textContent = String(this.moves);
     }
 
     reset() {
