@@ -30,12 +30,17 @@
       </div>
 
       <div class="hud-actions">
+        <div id="level-pills" class="level-pills" aria-label="Level selector"></div>
         <button id="btn-reset" class="hud-btn" type="button" title="Reset Board">Reset</button>
       </div>
     </header>
 
     <main id="stage-container" class="stage-container">
       <canvas id="game-canvas" aria-label="Galleon Catoptric game board"></canvas>
+      <div id="level-banner" class="level-banner hidden" role="status" aria-live="polite">
+        <span id="banner-text" class="banner-text">Level Complete!</span>
+        <button id="btn-next-level" class="hud-btn" type="button">Next Level</button>
+      </div>
     </main>
   </div>
 

@@ -131,6 +131,73 @@ body {
   transform: scale(0.97);
 }
 
+.level-pills {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.level-pill {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  border: 1px solid rgba(138, 162, 184, 0.25);
+  background: rgba(4, 12, 22, 0.7);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.level-pill.unlocked {
+  border-color: var(--border-brass);
+  color: var(--text-main);
+}
+
+.level-pill.completed {
+  border-color: rgba(92, 225, 230, 0.55);
+  color: var(--accent-cyan);
+}
+
+.level-pill.active {
+  background: rgba(212, 175, 55, 0.25);
+  border-color: var(--accent-brass);
+  color: var(--accent-brass);
+}
+
+.level-pill:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.level-banner {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: rgba(6, 20, 34, 0.92);
+  border: 1px solid var(--accent-cyan);
+  box-shadow: 0 0 20px rgba(92, 225, 230, 0.25);
+  z-index: 20;
+}
+
+.level-banner.hidden {
+  display: none;
+}
+
+.banner-text {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--accent-cyan);
+  letter-spacing: 0.04em;
+}
+
 .stage-container {
   position: relative;
   flex: 1;

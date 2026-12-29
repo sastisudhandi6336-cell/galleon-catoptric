@@ -684,28 +684,99 @@
 
   const LEVELS = [
     {
+      name: "Shallow Wake",
       source: { col: 0, row: 2, dir: 0 },
       reflectors: [
-        { col: 3, row: 2, orientation: 0 },
+        { col: 3, row: 2, orientation: 1 },
         { col: 3, row: 4, orientation: 1 },
-        { col: 5, row: 4, orientation: 0 },
-        { col: 5, row: 1, orientation: 1 },
       ],
-      receivers: [
-        { col: 7, row: 1 },
-        { col: 7, row: 4 },
-      ],
+      receivers: [{ col: 7, row: 4 }],
     },
     {
+      name: "Starboard Turn",
       source: { col: 0, row: 1, dir: 0 },
       reflectors: [
-        { col: 2, row: 1, orientation: 1 },
-        { col: 2, row: 4, orientation: 0 },
+        { col: 2, row: 1, orientation: 0 },
+        { col: 2, row: 4, orientation: 1 },
         { col: 6, row: 4, orientation: 1 },
       ],
       receivers: [{ col: 6, row: 0 }],
     },
+    {
+      name: "Crosswind Deck",
+      source: { col: 0, row: 4, dir: 0 },
+      reflectors: [
+        { col: 2, row: 4, orientation: 1 },
+        { col: 2, row: 1, orientation: 0 },
+        { col: 5, row: 1, orientation: 0 },
+        { col: 5, row: 3, orientation: 1 },
+      ],
+      receivers: [{ col: 7, row: 3 }],
+    },
+    {
+      name: "Rigging Maze",
+      source: { col: 0, row: 0, dir: 0 },
+      reflectors: [
+        { col: 4, row: 0, orientation: 0 },
+        { col: 4, row: 5, orientation: 1 },
+        { col: 1, row: 5, orientation: 1 },
+        { col: 1, row: 2, orientation: 0 },
+      ],
+      receivers: [{ col: 7, row: 2 }],
+    },
+    {
+      name: "Serpent's Course",
+      source: { col: 0, row: 5, dir: 0 },
+      reflectors: [
+        { col: 2, row: 5, orientation: 1 },
+        { col: 2, row: 2, orientation: 0 },
+        { col: 4, row: 2, orientation: 0 },
+        { col: 4, row: 4, orientation: 1 },
+        { col: 6, row: 4, orientation: 1 },
+      ],
+      receivers: [{ col: 6, row: 0 }],
+    },
+    {
+      name: "Abyssal Catoptric",
+      source: { col: 0, row: 3, dir: 0 },
+      reflectors: [
+        { col: 1, row: 3, orientation: 1 },
+        { col: 1, row: 0, orientation: 0 },
+        { col: 5, row: 0, orientation: 0 },
+        { col: 5, row: 5, orientation: 1 },
+        { col: 3, row: 5, orientation: 1 },
+        { col: 3, row: 2, orientation: 0 },
+      ],
+      receivers: [{ col: 7, row: 2 }],
+    },
   ];
+
+  /**
+   * Manages level progression, unlocking, and completion state.
+   */
+  class LevelManager {
+    constructor(totalLevels) {
+      this.totalLevels = totalLevels;
+      this.currentLevel = 0;
+      this.unlockedLevel = 0;
+      this.completedLevels = new Set();
+    }
+
+    canPlay(index) {
+      return index >= 0 && index <= this.unlockedLevel && index < this.totalLevels;
+    }
+
+    completeCurrent() {
+      this.completedLevels.add(this.currentLevel);
+      if (this.currentLevel + 1 < this.totalLevels && this.unlockedLevel < this.currentLevel + 1) {
+        this.unlockedLevel = this.currentLevel + 1;
+      }
+    }
+
+    hasNext() {
+      return this.currentLevel + 1 < this.totalLevels;
+    }
+  }
 
   /**
    * Manages the 2D strategy puzzle grid, interactive objects, and sunbeam ray-tracing.
@@ -995,6 +1066,7 @@
       this.ctx = canvas.getContext("2d");
       this.background = new BackgroundScene();
       this.deck = new GalleonDeck();
+      this.levelManager = new LevelManager(LEVELS.length);
       this.activatedReceivers = 0;
       this.totalReceivers = 0;
       this.levelComplete = false;
@@ -1016,6 +1088,17 @@
       if (resetBtn) {
         resetBtn.addEventListener("click", () => this.reset());
       }
+
+      const nextBtn = document.getElementById("btn-next-level");
+      if (nextBtn) {
+        nextBtn.addEventListener("click", () => {
+          if (this.levelManager.hasNext()) {
+            this.selectLevel(this.levelManager.currentLevel + 1);
+          }
+        });
+      }
+
+      this.renderLevelPills();
 
       this.canvas.addEventListener("pointerdown", (e) => {
         const rect = this.canvas.getBoundingClientRect();
@@ -1077,6 +1160,62 @@
       const recEl = document.getElementById("stat-receivers");
       if (recEl) {
         recEl.textContent = `${state.activated} / ${state.total}`;
+      }
+
+      const banner = document.getElementById("level-banner");
+      const bannerText = document.getElementById("banner-text");
+      const nextBtn = document.getElementById("btn-next-level");
+
+      if (state.allActive) {
+        this.levelManager.completeCurrent();
+        this.renderLevelPills();
+        if (banner && bannerText && nextBtn) {
+          const hasNext = this.levelManager.hasNext();
+          bannerText.textContent = hasNext
+            ? `Level ${this.levelManager.currentLevel + 1} Complete!`
+            : "All Levels Complete!";
+          nextBtn.style.display = hasNext ? "inline-block" : "none";
+          banner.classList.remove("hidden");
+        }
+      } else if (banner) {
+        banner.classList.add("hidden");
+      }
+    }
+
+    selectLevel(index) {
+      if (!this.levelManager.canPlay(index)) return;
+      this.levelManager.currentLevel = index;
+      this.moves = 0;
+      const movesEl = document.getElementById("stat-moves");
+      if (movesEl) movesEl.textContent = "0";
+      const levelEl = document.getElementById("stat-level");
+      if (levelEl) levelEl.textContent = String(index + 1).padStart(2, "0");
+
+      this.board.loadLevel(index);
+      this.renderLevelPills();
+    }
+
+    renderLevelPills() {
+      const container = document.getElementById("level-pills");
+      if (!container) return;
+
+      container.innerHTML = "";
+      for (let i = 0; i < this.levelManager.totalLevels; i++) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "level-pill";
+        const unlocked = this.levelManager.canPlay(i);
+        const completed = this.levelManager.completedLevels.has(i);
+        const active = i === this.levelManager.currentLevel;
+
+        if (unlocked) btn.classList.add("unlocked");
+        if (completed) btn.classList.add("completed");
+        if (active) btn.classList.add("active");
+        btn.disabled = !unlocked;
+        btn.textContent = completed ? `✓` : `${i + 1}`;
+        btn.title = unlocked ? `Play Level ${i + 1}` : `Locked`;
+        btn.addEventListener("click", () => this.selectLevel(i));
+        container.appendChild(btn);
       }
     }
 
