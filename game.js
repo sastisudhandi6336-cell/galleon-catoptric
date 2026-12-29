@@ -925,14 +925,25 @@
     },
     {
       name: "Rigging Maze",
+      hint: "High water pressure! Steer the beam around the cannons before the deck floods.",
+      deckTint: "rgba(48, 22, 24, 0.22)",
+      waterRiseRate: 0.02,
       source: { col: 0, row: 0, dir: 0 },
       reflectors: [
         { col: 4, row: 0, orientation: 0 },
         { col: 4, row: 5, orientation: 1 },
         { col: 1, row: 5, orientation: 1 },
         { col: 1, row: 2, orientation: 0 },
+        { col: 6, row: 2, orientation: 1 },
       ],
-      receivers: [{ col: 7, row: 2 }],
+      receivers: [
+        { col: 6, row: 0 },
+        { col: 7, row: 2 },
+      ],
+      cannons: [
+        { col: 3, row: 3, axis: "x", speed: 1.9 },
+        { col: 5, row: 3, axis: "y", speed: 1.8 },
+      ],
     },
     {
       name: "Serpent's Course",
@@ -1477,6 +1488,7 @@
       this.levelManager.currentLevel = index;
       this.moves = 0;
       this.waterRatio = 0;
+      this.waterRiseRate = LEVELS[index].waterRiseRate || 0.012;
       this.levelFailed = false;
       this.timeRemaining = this.timeLimit;
       this.updateTimerDisplay(true);
@@ -1573,6 +1585,7 @@
     reset() {
       this.moves = 0;
       this.waterRatio = 0;
+      this.waterRiseRate = LEVELS[index].waterRiseRate || 0.012;
       this.levelFailed = false;
       this.timeRemaining = this.timeLimit;
       this.updateTimerDisplay(true);
