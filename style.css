@@ -198,6 +198,116 @@ body {
   letter-spacing: 0.04em;
 }
 
+.level-select-screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(2, 8, 16, 0.82);
+  backdrop-filter: blur(6px);
+  z-index: 30;
+  padding: 20px;
+}
+
+.level-select-screen.hidden {
+  display: none;
+}
+
+.level-select-panel {
+  width: min(560px, 100%);
+  padding: 22px;
+  border-radius: 14px;
+  background: rgba(8, 22, 38, 0.95);
+  border: 1px solid var(--border-brass);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+}
+
+.level-select-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.level-select-title {
+  font-size: 1.05rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-brass);
+}
+
+.level-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.level-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(138, 162, 184, 0.25);
+  background: rgba(4, 12, 22, 0.8);
+  color: var(--text-main);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.level-card.unlocked:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent-brass);
+  background: rgba(212, 175, 55, 0.12);
+}
+
+.level-card.completed {
+  border-color: rgba(92, 225, 230, 0.5);
+}
+
+.level-card.active {
+  border-color: var(--accent-brass);
+  box-shadow: 0 0 12px rgba(212, 175, 55, 0.2);
+}
+
+.level-card:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.level-card-num {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--accent-brass);
+  font-variant-numeric: tabular-nums;
+}
+
+.level-card-name {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.level-card-status {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.level-card.completed .level-card-status {
+  color: var(--accent-cyan);
+}
+
+@media (max-width: 600px) {
+  .level-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
 .stage-container {
   position: relative;
   flex: 1;

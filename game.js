@@ -1098,7 +1098,17 @@
         });
       }
 
+      const levelsBtn = document.getElementById("btn-levels");
+      const closeLevelsBtn = document.getElementById("btn-close-levels");
+      if (levelsBtn) {
+        levelsBtn.addEventListener("click", () => this.toggleLevelSelect(true));
+      }
+      if (closeLevelsBtn) {
+        closeLevelsBtn.addEventListener("click", () => this.toggleLevelSelect(false));
+      }
+
       this.renderLevelPills();
+      this.renderLevelSelectGrid();
 
       this.canvas.addEventListener("pointerdown", (e) => {
         const rect = this.canvas.getBoundingClientRect();
@@ -1193,6 +1203,51 @@
 
       this.board.loadLevel(index);
       this.renderLevelPills();
+      this.renderLevelSelectGrid();
+      this.toggleLevelSelect(false);
+    }
+
+    toggleLevelSelect(show) {
+      const screen = document.getElementById("level-select-screen");
+      if (!screen) return;
+      if (show) {
+        this.renderLevelSelectGrid();
+        screen.classList.remove("hidden");
+      } else {
+        screen.classList.add("hidden");
+      }
+    }
+
+    renderLevelSelectGrid() {
+      const grid = document.getElementById("level-grid");
+      if (!grid) return;
+
+      grid.innerHTML = "";
+      for (let i = 0; i < this.levelManager.totalLevels; i++) {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "level-card";
+
+        const unlocked = this.levelManager.canPlay(i);
+        const completed = this.levelManager.completedLevels.has(i);
+        const active = i === this.levelManager.currentLevel;
+
+        if (unlocked) card.classList.add("unlocked");
+        if (completed) card.classList.add("completed");
+        if (active) card.classList.add("active");
+        card.disabled = !unlocked;
+
+        const num = String(i + 1).padStart(2, "0");
+        const status = completed ? "Completed ✓" : unlocked ? "Unlocked" : "Locked 🔒";
+        card.innerHTML = `
+          <span class="level-card-num">${num}</span>
+          <span class="level-card-name">${LEVELS[i].name}</span>
+          <span class="level-card-status">${status}</span>
+        `;
+
+        card.addEventListener("click", () => this.selectLevel(i));
+        grid.appendChild(card);
+      }
     }
 
     renderLevelPills() {

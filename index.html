@@ -31,6 +31,7 @@
 
       <div class="hud-actions">
         <div id="level-pills" class="level-pills" aria-label="Level selector"></div>
+        <button id="btn-levels" class="hud-btn" type="button" title="Level Selection">Levels</button>
         <button id="btn-reset" class="hud-btn" type="button" title="Reset Board">Reset</button>
       </div>
     </header>
@@ -41,6 +42,15 @@
         <span id="banner-text" class="banner-text">Level Complete!</span>
         <button id="btn-next-level" class="hud-btn" type="button">Next Level</button>
       </div>
+      <section id="level-select-screen" class="level-select-screen hidden" aria-label="Level Selection">
+        <div class="level-select-panel">
+          <div class="level-select-header">
+            <h2 class="level-select-title">Select Depth</h2>
+            <button id="btn-close-levels" class="hud-btn" type="button">Close</button>
+          </div>
+          <div id="level-grid" class="level-grid"></div>
+        </div>
+      </section>
     </main>
   </div>
 
