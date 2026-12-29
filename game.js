@@ -222,6 +222,83 @@
   }
 
   /**
+   * Moving cannon ballast obstacle that shifts smoothly across the deck,
+   * stays within the play area, bounces off other game objects, and blocks sunbeams.
+   */
+  class CannonBallast {
+    constructor(col, row, axis = "x", speed = 1.4) {
+      this.col = col;
+      this.row = row;
+      this.axis = axis;
+      this.speed = speed;
+      this.dir = 1;
+    }
+
+    update(dt, maxCols, maxRows, obstacles) {
+      const step = this.speed * this.dir * dt;
+      let nextCol = this.col + (this.axis === "x" ? step : 0);
+      let nextRow = this.row + (this.axis === "y" ? step : 0);
+
+      // Keep inside play area
+      if (nextCol < 0) {
+        nextCol = 0;
+        this.dir = 1;
+      } else if (nextCol > maxCols - 1) {
+        nextCol = maxCols - 1;
+        this.dir = -1;
+      }
+
+      if (nextRow < 0) {
+        nextRow = 0;
+        this.dir = 1;
+      } else if (nextRow > maxRows - 1) {
+        nextRow = maxRows - 1;
+        this.dir = -1;
+      }
+
+      // Collision detection with other deck objects
+      const hit = obstacles.some(
+        (obj) => Math.hypot(obj.col - nextCol, obj.row - nextRow) < 0.85
+      );
+      if (hit) {
+        this.dir *= -1;
+      } else {
+        this.col = nextCol;
+        this.row = nextRow;
+      }
+    }
+
+    occupiesCell(col, row) {
+      return Math.round(this.col) === col && Math.round(this.row) === row;
+    }
+
+    render(ctx, cx, cy, cellSize) {
+      const w = cellSize * 0.64;
+      const h = cellSize * 0.42;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+
+      // Wooden carriage
+      ctx.fillStyle = GameConfig.palette.woodLight;
+      ctx.fillRect(-w * 0.45, -h * 0.45, w * 0.9, h * 0.9);
+      ctx.strokeStyle = GameConfig.palette.woodDark;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(-w * 0.45, -h * 0.45, w * 0.9, h * 0.9);
+
+      // Iron cannon barrel
+      ctx.fillStyle = GameConfig.palette.iron;
+      ctx.fillRect(-w * 0.35, -h * 0.24, w * 0.78, h * 0.48);
+
+      // Brass muzzle ring
+      ctx.fillStyle = GameConfig.palette.brass;
+      ctx.fillRect(w * 0.36, -h * 0.28, w * 0.1, h * 0.56);
+
+      ctx.restore();
+    }
+  }
+
+  /**
    * Renders the main galleon deck environment around the playable grid:
    * wooden plank floor, hull walls, portholes, mast base, barrels, ropes, and lanterns.
    */
@@ -261,7 +338,19 @@
         ref.update(dt);
         if (ref.currentAngle !== prev) anyRotating = true;
       }
-      if (anyRotating) {
+
+      const obstacles = [this.source, ...this.reflectors, ...this.receivers];
+      let anyCannonMoved = false;
+      for (const cannon of this.cannons) {
+        const prevCol = Math.round(cannon.col);
+        const prevRow = Math.round(cannon.row);
+        cannon.update(dt, GameConfig.board.cols, GameConfig.board.rows, obstacles);
+        if (Math.round(cannon.col) !== prevCol || Math.round(cannon.row) !== prevRow) {
+          anyCannonMoved = true;
+        }
+      }
+
+      if (anyRotating || anyCannonMoved) {
         this.traceBeam();
       }
     }
@@ -505,6 +594,83 @@
   }
 
   /**
+   * Moving cannon ballast obstacle that shifts smoothly across the deck,
+   * stays within the play area, bounces off other game objects, and blocks sunbeams.
+   */
+  class CannonBallast {
+    constructor(col, row, axis = "x", speed = 1.4) {
+      this.col = col;
+      this.row = row;
+      this.axis = axis;
+      this.speed = speed;
+      this.dir = 1;
+    }
+
+    update(dt, maxCols, maxRows, obstacles) {
+      const step = this.speed * this.dir * dt;
+      let nextCol = this.col + (this.axis === "x" ? step : 0);
+      let nextRow = this.row + (this.axis === "y" ? step : 0);
+
+      // Keep inside play area
+      if (nextCol < 0) {
+        nextCol = 0;
+        this.dir = 1;
+      } else if (nextCol > maxCols - 1) {
+        nextCol = maxCols - 1;
+        this.dir = -1;
+      }
+
+      if (nextRow < 0) {
+        nextRow = 0;
+        this.dir = 1;
+      } else if (nextRow > maxRows - 1) {
+        nextRow = maxRows - 1;
+        this.dir = -1;
+      }
+
+      // Collision detection with other deck objects
+      const hit = obstacles.some(
+        (obj) => Math.hypot(obj.col - nextCol, obj.row - nextRow) < 0.85
+      );
+      if (hit) {
+        this.dir *= -1;
+      } else {
+        this.col = nextCol;
+        this.row = nextRow;
+      }
+    }
+
+    occupiesCell(col, row) {
+      return Math.round(this.col) === col && Math.round(this.row) === row;
+    }
+
+    render(ctx, cx, cy, cellSize) {
+      const w = cellSize * 0.64;
+      const h = cellSize * 0.42;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+
+      // Wooden carriage
+      ctx.fillStyle = GameConfig.palette.woodLight;
+      ctx.fillRect(-w * 0.45, -h * 0.45, w * 0.9, h * 0.9);
+      ctx.strokeStyle = GameConfig.palette.woodDark;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(-w * 0.45, -h * 0.45, w * 0.9, h * 0.9);
+
+      // Iron cannon barrel
+      ctx.fillStyle = GameConfig.palette.iron;
+      ctx.fillRect(-w * 0.35, -h * 0.24, w * 0.78, h * 0.48);
+
+      // Brass muzzle ring
+      ctx.fillStyle = GameConfig.palette.brass;
+      ctx.fillRect(w * 0.36, -h * 0.28, w * 0.1, h * 0.56);
+
+      ctx.restore();
+    }
+  }
+
+  /**
    * Interactive parabolic reflector that redirects incoming sunbeams.
    * Supports smooth angle interpolation, rotation limits, and selection state.
    */
@@ -640,6 +806,83 @@
   }
 
   /**
+   * Moving cannon ballast obstacle that shifts smoothly across the deck,
+   * stays within the play area, bounces off other game objects, and blocks sunbeams.
+   */
+  class CannonBallast {
+    constructor(col, row, axis = "x", speed = 1.4) {
+      this.col = col;
+      this.row = row;
+      this.axis = axis;
+      this.speed = speed;
+      this.dir = 1;
+    }
+
+    update(dt, maxCols, maxRows, obstacles) {
+      const step = this.speed * this.dir * dt;
+      let nextCol = this.col + (this.axis === "x" ? step : 0);
+      let nextRow = this.row + (this.axis === "y" ? step : 0);
+
+      // Keep inside play area
+      if (nextCol < 0) {
+        nextCol = 0;
+        this.dir = 1;
+      } else if (nextCol > maxCols - 1) {
+        nextCol = maxCols - 1;
+        this.dir = -1;
+      }
+
+      if (nextRow < 0) {
+        nextRow = 0;
+        this.dir = 1;
+      } else if (nextRow > maxRows - 1) {
+        nextRow = maxRows - 1;
+        this.dir = -1;
+      }
+
+      // Collision detection with other deck objects
+      const hit = obstacles.some(
+        (obj) => Math.hypot(obj.col - nextCol, obj.row - nextRow) < 0.85
+      );
+      if (hit) {
+        this.dir *= -1;
+      } else {
+        this.col = nextCol;
+        this.row = nextRow;
+      }
+    }
+
+    occupiesCell(col, row) {
+      return Math.round(this.col) === col && Math.round(this.row) === row;
+    }
+
+    render(ctx, cx, cy, cellSize) {
+      const w = cellSize * 0.64;
+      const h = cellSize * 0.42;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+
+      // Wooden carriage
+      ctx.fillStyle = GameConfig.palette.woodLight;
+      ctx.fillRect(-w * 0.45, -h * 0.45, w * 0.9, h * 0.9);
+      ctx.strokeStyle = GameConfig.palette.woodDark;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(-w * 0.45, -h * 0.45, w * 0.9, h * 0.9);
+
+      // Iron cannon barrel
+      ctx.fillStyle = GameConfig.palette.iron;
+      ctx.fillRect(-w * 0.35, -h * 0.24, w * 0.78, h * 0.48);
+
+      // Brass muzzle ring
+      ctx.fillStyle = GameConfig.palette.brass;
+      ctx.fillRect(w * 0.36, -h * 0.28, w * 0.1, h * 0.56);
+
+      ctx.restore();
+    }
+  }
+
+  /**
    * Solar receiver crystal that powers up when struck by the sunbeam.
    */
   class SolarReceiver extends DeckObject {
@@ -687,6 +930,83 @@
     }
   }
 
+  /**
+   * Moving cannon ballast obstacle that shifts smoothly across the deck,
+   * stays within the play area, bounces off other game objects, and blocks sunbeams.
+   */
+  class CannonBallast {
+    constructor(col, row, axis = "x", speed = 1.4) {
+      this.col = col;
+      this.row = row;
+      this.axis = axis;
+      this.speed = speed;
+      this.dir = 1;
+    }
+
+    update(dt, maxCols, maxRows, obstacles) {
+      const step = this.speed * this.dir * dt;
+      let nextCol = this.col + (this.axis === "x" ? step : 0);
+      let nextRow = this.row + (this.axis === "y" ? step : 0);
+
+      // Keep inside play area
+      if (nextCol < 0) {
+        nextCol = 0;
+        this.dir = 1;
+      } else if (nextCol > maxCols - 1) {
+        nextCol = maxCols - 1;
+        this.dir = -1;
+      }
+
+      if (nextRow < 0) {
+        nextRow = 0;
+        this.dir = 1;
+      } else if (nextRow > maxRows - 1) {
+        nextRow = maxRows - 1;
+        this.dir = -1;
+      }
+
+      // Collision detection with other deck objects
+      const hit = obstacles.some(
+        (obj) => Math.hypot(obj.col - nextCol, obj.row - nextRow) < 0.85
+      );
+      if (hit) {
+        this.dir *= -1;
+      } else {
+        this.col = nextCol;
+        this.row = nextRow;
+      }
+    }
+
+    occupiesCell(col, row) {
+      return Math.round(this.col) === col && Math.round(this.row) === row;
+    }
+
+    render(ctx, cx, cy, cellSize) {
+      const w = cellSize * 0.64;
+      const h = cellSize * 0.42;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+
+      // Wooden carriage
+      ctx.fillStyle = GameConfig.palette.woodLight;
+      ctx.fillRect(-w * 0.45, -h * 0.45, w * 0.9, h * 0.9);
+      ctx.strokeStyle = GameConfig.palette.woodDark;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(-w * 0.45, -h * 0.45, w * 0.9, h * 0.9);
+
+      // Iron cannon barrel
+      ctx.fillStyle = GameConfig.palette.iron;
+      ctx.fillRect(-w * 0.35, -h * 0.24, w * 0.78, h * 0.48);
+
+      // Brass muzzle ring
+      ctx.fillStyle = GameConfig.palette.brass;
+      ctx.fillRect(w * 0.36, -h * 0.28, w * 0.1, h * 0.56);
+
+      ctx.restore();
+    }
+  }
+
   const LEVELS = [
     {
       name: "Shallow Wake",
@@ -718,6 +1038,7 @@
         { col: 5, row: 3, orientation: 1 },
       ],
       receivers: [{ col: 7, row: 3 }],
+      cannons: [{ col: 4, row: 2, axis: "y", speed: 1.2 }],
     },
     {
       name: "Rigging Maze",
@@ -795,6 +1116,7 @@
       this.source = null;
       this.reflectors = [];
       this.receivers = [];
+      this.cannons = [];
       this.selectedIndex = 0;
       this.levelIndex = 0;
       this.onStateChange = onStateChange;
@@ -810,6 +1132,9 @@
         (r) => new ParabolicReflector(r.col, r.row, r.orientation)
       );
       this.receivers = lvl.receivers.map((r) => new SolarReceiver(r.col, r.row));
+      this.cannons = (lvl.cannons || []).map(
+        (c) => new CannonBallast(c.col, c.row, c.axis, c.speed)
+      );
 
       this.selectReflector(0);
       this.traceBeam();
@@ -922,6 +1247,11 @@
           break;
         }
 
+        const cannonHit = this.cannons.some((c) => c.occupiesCell(col, row));
+        if (cannonHit) {
+          break;
+        }
+
         const reflector = this.reflectors.find((r) => r.col === col && r.row === row);
         if (reflector) {
           dir = reflector.reflect(dir);
@@ -953,7 +1283,19 @@
         ref.update(dt);
         if (ref.currentAngle !== prev) anyRotating = true;
       }
-      if (anyRotating) {
+
+      const obstacles = [this.source, ...this.reflectors, ...this.receivers];
+      let anyCannonMoved = false;
+      for (const cannon of this.cannons) {
+        const prevCol = Math.round(cannon.col);
+        const prevRow = Math.round(cannon.row);
+        cannon.update(dt, GameConfig.board.cols, GameConfig.board.rows, obstacles);
+        if (Math.round(cannon.col) !== prevCol || Math.round(cannon.row) !== prevRow) {
+          anyCannonMoved = true;
+        }
+      }
+
+      if (anyRotating || anyCannonMoved) {
         this.traceBeam();
       }
     }
@@ -1004,6 +1346,11 @@
       for (const rec of this.receivers) {
         const pos = this.cellCenter(rec.col, rec.row);
         rec.render(ctx, pos.cx, pos.cy, cellSize, this.time);
+      }
+
+      for (const cannon of this.cannons) {
+        const pos = this.cellCenter(cannon.col, cannon.row);
+        cannon.render(ctx, pos.cx, pos.cy, cellSize);
       }
 
       ctx.restore();
@@ -1058,6 +1405,83 @@
         ctx.arc(cx, cy, 4.5 * pulse, 0, Math.PI * 2);
         ctx.fill();
       }
+
+      ctx.restore();
+    }
+  }
+
+  /**
+   * Moving cannon ballast obstacle that shifts smoothly across the deck,
+   * stays within the play area, bounces off other game objects, and blocks sunbeams.
+   */
+  class CannonBallast {
+    constructor(col, row, axis = "x", speed = 1.4) {
+      this.col = col;
+      this.row = row;
+      this.axis = axis;
+      this.speed = speed;
+      this.dir = 1;
+    }
+
+    update(dt, maxCols, maxRows, obstacles) {
+      const step = this.speed * this.dir * dt;
+      let nextCol = this.col + (this.axis === "x" ? step : 0);
+      let nextRow = this.row + (this.axis === "y" ? step : 0);
+
+      // Keep inside play area
+      if (nextCol < 0) {
+        nextCol = 0;
+        this.dir = 1;
+      } else if (nextCol > maxCols - 1) {
+        nextCol = maxCols - 1;
+        this.dir = -1;
+      }
+
+      if (nextRow < 0) {
+        nextRow = 0;
+        this.dir = 1;
+      } else if (nextRow > maxRows - 1) {
+        nextRow = maxRows - 1;
+        this.dir = -1;
+      }
+
+      // Collision detection with other deck objects
+      const hit = obstacles.some(
+        (obj) => Math.hypot(obj.col - nextCol, obj.row - nextRow) < 0.85
+      );
+      if (hit) {
+        this.dir *= -1;
+      } else {
+        this.col = nextCol;
+        this.row = nextRow;
+      }
+    }
+
+    occupiesCell(col, row) {
+      return Math.round(this.col) === col && Math.round(this.row) === row;
+    }
+
+    render(ctx, cx, cy, cellSize) {
+      const w = cellSize * 0.64;
+      const h = cellSize * 0.42;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+
+      // Wooden carriage
+      ctx.fillStyle = GameConfig.palette.woodLight;
+      ctx.fillRect(-w * 0.45, -h * 0.45, w * 0.9, h * 0.9);
+      ctx.strokeStyle = GameConfig.palette.woodDark;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(-w * 0.45, -h * 0.45, w * 0.9, h * 0.9);
+
+      // Iron cannon barrel
+      ctx.fillStyle = GameConfig.palette.iron;
+      ctx.fillRect(-w * 0.35, -h * 0.24, w * 0.78, h * 0.48);
+
+      // Brass muzzle ring
+      ctx.fillStyle = GameConfig.palette.brass;
+      ctx.fillRect(w * 0.36, -h * 0.28, w * 0.1, h * 0.56);
 
       ctx.restore();
     }
