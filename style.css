@@ -202,6 +202,21 @@ body {
   color: #ff6b6b;
 }
 
+.water-meter {
+  width: 48px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(92, 225, 230, 0.14);
+  overflow: hidden;
+}
+
+.water-meter-fill {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, #2b9eb3, #5ce1e6);
+  transition: width 0.15s linear;
+}
+
 .level-banner.failed {
   border-color: #ff6b6b;
   box-shadow: 0 0 20px rgba(255, 107, 107, 0.25);

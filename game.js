@@ -1444,6 +1444,14 @@
       this.board.initLevel();
     }
 
+    updateWaterDisplay() {
+      const pct = Math.round(this.waterRatio * 100);
+      const bar = document.getElementById("stat-water-bar");
+      const text = document.getElementById("stat-water-pct");
+      if (bar) bar.style.width = `${pct}%`;
+      if (text) text.textContent = `${pct}%`;
+    }
+
     updateTimerDisplay(force = false) {
       const sec = Math.max(0, Math.ceil(this.timeRemaining));
       if (!force && sec === this.lastDisplayedSecond) return;
@@ -1488,6 +1496,7 @@
       if (!this.levelComplete && !this.levelFailed && this.waterRatio < 1) {
         this.waterRatio = Math.min(1, this.waterRatio + this.waterRiseRate * dt);
       }
+      this.updateWaterDisplay();
 
       const { y, height } = this.deck.deck;
       const waterTopY = y + height * (1 - this.waterRatio);
