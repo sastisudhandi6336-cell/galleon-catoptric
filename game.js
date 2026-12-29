@@ -20,10 +20,19 @@
       galleonHull: "#09111a",
       galleonRib: "#0f1c2b",
       galleonAccent: "rgba(212, 175, 55, 0.16)",
+      woodDark: "#1c110b",
+      woodMid: "#2b1b12",
+      woodLight: "#3b2519",
+      woodPlankLine: "rgba(10, 6, 4, 0.55)",
+      brass: "#c49a48",
+      brassSoft: "rgba(212, 175, 55, 0.35)",
+      iron: "#2d3748",
+      rope: "#8c6d46",
+      lanternGlow: "rgba(255, 196, 92, 0.18)",
       bubble: "rgba(140, 235, 245, 0.28)",
       spore: "rgba(92, 225, 230, 0.45)",
-      gridLine: "rgba(92, 225, 230, 0.12)",
-      gridBorder: "rgba(212, 175, 55, 0.35)",
+      gridLine: "rgba(92, 225, 230, 0.14)",
+      gridBorder: "rgba(212, 175, 55, 0.4)",
     },
     particles: {
       bubbleCount: 28,
@@ -200,6 +209,220 @@
   }
 
   /**
+   * Renders the main galleon deck environment around the playable grid:
+   * wooden plank floor, hull walls, portholes, mast base, barrels, ropes, and lanterns.
+   */
+  class GalleonDeck {
+    constructor() {
+      this.deck = { x: 0, y: 0, width: 0, height: 0, pad: 0 };
+      this.time = 0;
+    }
+
+    resize(width, height, boardBounds) {
+      const padX = Math.max(28, Math.min(72, width * 0.06));
+      const padY = Math.max(24, Math.min(56, height * 0.06));
+
+      this.deck = {
+        x: Math.max(12, boardBounds.x - padX),
+        y: Math.max(12, boardBounds.y - padY),
+        width: Math.min(width - 24, boardBounds.width + padX * 2),
+        height: Math.min(height - 24, boardBounds.height + padY * 2),
+        padX,
+        padY,
+      };
+    }
+
+    update(dt) {
+      this.time += dt;
+    }
+
+    render(ctx) {
+      const { x, y, width, height } = this.deck;
+      if (width <= 0 || height <= 0) return;
+
+      ctx.save();
+
+      // 1. Outer hull shadow & wooden deck base
+      ctx.fillStyle = GameConfig.palette.woodDark;
+      this.roundRect(ctx, x - 10, y - 10, width + 20, height + 20, 18);
+      ctx.fill();
+
+      ctx.fillStyle = GameConfig.palette.woodMid;
+      this.roundRect(ctx, x, y, width, height, 12);
+      ctx.fill();
+
+      // 2. Wooden floor planks (clipped to deck)
+      ctx.save();
+      this.roundRect(ctx, x, y, width, height, 12);
+      ctx.clip();
+
+      const plankH = 26;
+      ctx.strokeStyle = GameConfig.palette.woodPlankLine;
+      ctx.lineWidth = 1.5;
+      for (let py = y + plankH; py < y + height; py += plankH) {
+        ctx.beginPath();
+        ctx.moveTo(x, py);
+        ctx.lineTo(x + width, py);
+        ctx.stroke();
+
+        // Staggered vertical plank joints
+        const rowIdx = Math.floor((py - y) / plankH);
+        const offset = (rowIdx % 2) * 55;
+        for (let px = x + 65 + offset; px < x + width; px += 110) {
+          ctx.beginPath();
+          ctx.moveTo(px, py - plankH);
+          ctx.lineTo(px, py);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+
+      // 3. Interior bulwark walls & brass trim
+      ctx.strokeStyle = GameConfig.palette.woodLight;
+      ctx.lineWidth = 8;
+      this.roundRect(ctx, x, y, width, height, 12);
+      ctx.stroke();
+
+      ctx.strokeStyle = GameConfig.palette.brassSoft;
+      ctx.lineWidth = 2;
+      this.roundRect(ctx, x - 4, y - 4, width + 8, height + 8, 14);
+      ctx.stroke();
+
+      // 4. Portholes along top & bottom walls
+      const portholeCount = 4;
+      for (let i = 1; i <= portholeCount; i++) {
+        const px = x + (width * i) / (portholeCount + 1);
+        this.drawPorthole(ctx, px, y - 4, 7);
+        this.drawPorthole(ctx, px, y + height + 4, 7);
+      }
+
+      // 5. Ship structures: mast base (left) & helm/cabin trim (right)
+      this.drawMastBase(ctx, x + 22, y + height * 0.5);
+      this.drawHelmWheel(ctx, x + width - 22, y + height * 0.5);
+
+      // 6. Decorative barrels, crates & coiled ropes in corners
+      this.drawBarrel(ctx, x + 22, y + 22, 12);
+      this.drawBarrel(ctx, x + 46, y + 19, 10);
+      this.drawCrate(ctx, x + width - 36, y + 14, 22);
+      this.drawCoiledRope(ctx, x + 24, y + height - 22, 11);
+      this.drawBarrel(ctx, x + width - 24, y + height - 24, 12);
+
+      // 7. Warm brass corner lanterns
+      this.drawLantern(ctx, x + 10, y + 10);
+      this.drawLantern(ctx, x + width - 10, y + 10);
+      this.drawLantern(ctx, x + 10, y + height - 10);
+      this.drawLantern(ctx, x + width - 10, y + height - 10);
+
+      ctx.restore();
+    }
+
+    roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    drawPorthole(ctx, cx, cy, r) {
+      ctx.fillStyle = GameConfig.palette.abyssTop;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = GameConfig.palette.brass;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    drawBarrel(ctx, cx, cy, r) {
+      ctx.fillStyle = GameConfig.palette.woodLight;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = GameConfig.palette.iron;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.strokeStyle = GameConfig.palette.woodDark;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 0.55, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    drawCrate(ctx, x, y, size) {
+      ctx.fillStyle = GameConfig.palette.woodLight;
+      ctx.fillRect(x, y, size, size);
+      ctx.strokeStyle = GameConfig.palette.woodDark;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(x, y, size, size);
+
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + size, y + size);
+      ctx.stroke();
+    }
+
+    drawCoiledRope(ctx, cx, cy, r) {
+      ctx.strokeStyle = GameConfig.palette.rope;
+      ctx.lineWidth = 2.5;
+      for (let rad = r; rad >= 3; rad -= 3.5) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+
+    drawMastBase(ctx, cx, cy) {
+      ctx.fillStyle = GameConfig.palette.woodLight;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 15, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = GameConfig.palette.brass;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    }
+
+    drawHelmWheel(ctx, cx, cy) {
+      ctx.strokeStyle = GameConfig.palette.brass;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 12, 0, Math.PI * 2);
+      ctx.stroke();
+
+      for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI) / 3;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(a) * 15, cy + Math.sin(a) * 15);
+        ctx.stroke();
+      }
+    }
+
+    drawLantern(ctx, cx, cy) {
+      const pulse = 0.85 + 0.15 * Math.sin(this.time * 2.5);
+      ctx.fillStyle = GameConfig.palette.lanternGlow;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 20 * pulse, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = GameConfig.palette.brass;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  /**
    * Placeholder for the 2D strategy puzzle board.
    * Keeps the grid centered and responsive; ready to be replaced or extended with tile/mirror entities.
    */
@@ -270,6 +493,7 @@
       this.canvas = canvas;
       this.ctx = canvas.getContext("2d");
       this.background = new BackgroundScene();
+      this.deck = new GalleonDeck();
       this.board = new BoardPlaceholder();
 
       this.lastTime = 0;
@@ -306,6 +530,7 @@
 
       this.background.resize(rect.width, rect.height);
       this.board.resize(rect.width, rect.height);
+      this.deck.resize(rect.width, rect.height, this.board.bounds);
     }
 
     reset() {
@@ -316,10 +541,12 @@
 
     update(dt) {
       this.background.update(dt);
+      this.deck.update(dt);
     }
 
     render() {
       this.background.render(this.ctx);
+      this.deck.render(this.ctx);
       this.board.render(this.ctx);
     }
 
