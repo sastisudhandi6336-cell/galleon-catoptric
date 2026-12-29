@@ -970,6 +970,9 @@
     },
     {
       name: "Abyssal Catoptric",
+      hint: "Final Objective: Power all 3 solar receivers before the abyssal hold floods!",
+      deckTint: "rgba(18, 12, 42, 0.28)",
+      waterRiseRate: 0.026,
       source: { col: 0, row: 3, dir: 0 },
       reflectors: [
         { col: 1, row: 3, orientation: 1 },
@@ -978,8 +981,18 @@
         { col: 5, row: 5, orientation: 1 },
         { col: 3, row: 5, orientation: 1 },
         { col: 3, row: 2, orientation: 0 },
+        { col: 6, row: 2, orientation: 1 },
       ],
-      receivers: [{ col: 7, row: 2 }],
+      receivers: [
+        { col: 7, row: 2 },
+        { col: 7, row: 5 },
+        { col: 3, row: 0 },
+      ],
+      cannons: [
+        { col: 2, row: 2, axis: "y", speed: 2.3 },
+        { col: 4, row: 3, axis: "x", speed: 2.5 },
+        { col: 6, row: 4, axis: "y", speed: 2.4 },
+      ],
     },
   ];
 
@@ -1485,7 +1498,7 @@
           const hasNext = this.levelManager.hasNext();
           bannerText.textContent = hasNext
             ? `Level ${this.levelManager.currentLevel + 1} Complete!`
-            : "All Levels Complete!";
+            : "Final Objective Complete! Galleon Mastered!";
           nextBtn.style.display = hasNext ? "inline-block" : "none";
           banner.classList.remove("hidden");
         }
