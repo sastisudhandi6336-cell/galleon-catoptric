@@ -651,9 +651,11 @@
 
       if (this.active) {
         const glow = 0.85 + 0.15 * Math.sin(time * 5);
-        ctx.fillStyle = "rgba(92, 225, 230, 0.25)";
+        ctx.shadowColor = "rgba(92, 225, 230, 0.85)";
+        ctx.shadowBlur = 14;
+        ctx.fillStyle = "rgba(92, 225, 230, 0.3)";
         ctx.beginPath();
-        ctx.arc(0, 0, r * 1.35 * glow, 0, Math.PI * 2);
+        ctx.arc(0, 0, r * 1.45 * glow, 0, Math.PI * 2);
         ctx.fill();
       }
 
@@ -680,11 +682,36 @@
     }
   }
 
+  const LEVELS = [
+    {
+      source: { col: 0, row: 2, dir: 0 },
+      reflectors: [
+        { col: 3, row: 2, orientation: 0 },
+        { col: 3, row: 4, orientation: 1 },
+        { col: 5, row: 4, orientation: 0 },
+        { col: 5, row: 1, orientation: 1 },
+      ],
+      receivers: [
+        { col: 7, row: 1 },
+        { col: 7, row: 4 },
+      ],
+    },
+    {
+      source: { col: 0, row: 1, dir: 0 },
+      reflectors: [
+        { col: 2, row: 1, orientation: 1 },
+        { col: 2, row: 4, orientation: 0 },
+        { col: 6, row: 4, orientation: 1 },
+      ],
+      receivers: [{ col: 6, row: 0 }],
+    },
+  ];
+
   /**
    * Manages the 2D strategy puzzle grid, interactive objects, and sunbeam ray-tracing.
    */
   class PuzzleBoard {
-    constructor() {
+    constructor(onStateChange = null) {
       this.bounds = { x: 0, y: 0, width: 0, height: 0, cellSize: 0 };
       this.time = 0;
       this.beamSegments = [];
@@ -692,23 +719,27 @@
       this.reflectors = [];
       this.receivers = [];
       this.selectedIndex = 0;
-      this.initLevel();
+      this.levelIndex = 0;
+      this.onStateChange = onStateChange;
+      this.loadLevel(0);
+    }
+
+    loadLevel(index = 0) {
+      this.levelIndex = ((index % LEVELS.length) + LEVELS.length) % LEVELS.length;
+      const lvl = LEVELS[this.levelIndex];
+
+      this.source = new SunbeamSource(lvl.source.col, lvl.source.row, lvl.source.dir);
+      this.reflectors = lvl.reflectors.map(
+        (r) => new ParabolicReflector(r.col, r.row, r.orientation)
+      );
+      this.receivers = lvl.receivers.map((r) => new SolarReceiver(r.col, r.row));
+
+      this.selectReflector(0);
+      this.traceBeam();
     }
 
     initLevel() {
-      this.source = new SunbeamSource(0, 2, 0);
-      this.reflectors = [
-        new ParabolicReflector(3, 2, 0),
-        new ParabolicReflector(3, 4, 1),
-        new ParabolicReflector(5, 4, 0),
-        new ParabolicReflector(5, 1, 1),
-      ];
-      this.receivers = [
-        new SolarReceiver(7, 1),
-        new SolarReceiver(7, 4),
-      ];
-      this.selectReflector(0);
-      this.traceBeam();
+      this.loadLevel(this.levelIndex);
     }
 
     selectReflector(index) {
@@ -818,6 +849,14 @@
         if (reflector) {
           dir = reflector.reflect(dir);
         }
+      }
+
+      if (this.onStateChange) {
+        this.onStateChange({
+          activated: this.getActiveReceiversCount(),
+          total: this.receivers.length,
+          allActive: this.areAllReceiversActive(),
+        });
       }
     }
 
@@ -956,7 +995,10 @@
       this.ctx = canvas.getContext("2d");
       this.background = new BackgroundScene();
       this.deck = new GalleonDeck();
-      this.board = new PuzzleBoard();
+      this.activatedReceivers = 0;
+      this.totalReceivers = 0;
+      this.levelComplete = false;
+      this.board = new PuzzleBoard((state) => this.handleBoardState(state));
 
       this.lastTime = 0;
       this.rafId = null;
@@ -1025,6 +1067,17 @@
       this.background.resize(rect.width, rect.height);
       this.board.resize(rect.width, rect.height);
       this.deck.resize(rect.width, rect.height, this.board.bounds);
+    }
+
+    handleBoardState(state) {
+      this.activatedReceivers = state.activated;
+      this.totalReceivers = state.total;
+      this.levelComplete = state.allActive;
+
+      const recEl = document.getElementById("stat-receivers");
+      if (recEl) {
+        recEl.textContent = `${state.activated} / ${state.total}`;
+      }
     }
 
     incrementMoves() {
