@@ -904,15 +904,24 @@
     },
     {
       name: "Crosswind Deck",
+      hint: "Route the beam around both patrolling cannons to power the receivers.",
+      deckTint: "rgba(36, 20, 52, 0.22)",
       source: { col: 0, row: 4, dir: 0 },
       reflectors: [
-        { col: 2, row: 4, orientation: 1 },
-        { col: 2, row: 1, orientation: 0 },
-        { col: 5, row: 1, orientation: 0 },
-        { col: 5, row: 3, orientation: 1 },
+        { col: 2, row: 4, orientation: 0 },
+        { col: 2, row: 1, orientation: 1 },
+        { col: 4, row: 1, orientation: 0 },
+        { col: 4, row: 5, orientation: 1 },
+        { col: 6, row: 5, orientation: 0 },
       ],
-      receivers: [{ col: 7, row: 3 }],
-      cannons: [{ col: 4, row: 2, axis: "y", speed: 1.2 }],
+      receivers: [
+        { col: 7, row: 5 },
+        { col: 6, row: 0 },
+      ],
+      cannons: [
+        { col: 3, row: 3, axis: "y", speed: 1.7 },
+        { col: 5, row: 2, axis: "x", speed: 1.9 },
+      ],
     },
     {
       name: "Rigging Maze",
